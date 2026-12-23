@@ -2,6 +2,8 @@
 
 本文件根据多物体对照与 Reorient 原型更新执行优先级。历史目标和实验设计见 [实施指导](../GripRecover_项目实施指导.md)、[总体方案](implementation-plan.md)；本轮进度见 [圆柱抓取](cylinder-grasp.md)与 [Reorient 接口](reorient-task.md)。
 
+三个 PPO 基线的任务语义以 [任务定义](ppo-task-definitions.md) 为准；其中 Hold/Reorient 沿用现行配置，Rotate 的数值与接口是待验证草案。
+
 ## 当前判断
 
 当前工程已经具备五指 20-DoF 控制、多物体 Hold、接触数据和成组评估。圆柱的最小姿态修改已完成独立验证：同一批 100 次尝试，原初始化/保持为 80/77，新姿态为 100/100。Reorient 的种子 0 单目标已通过真实关节轨迹回放；PPO 三训练种子均已完成 512 步训练、加载后追加至 640 步和同初态评价，三个模型各 0/3 成功。训练链路可用，尚无收敛的调姿策略。

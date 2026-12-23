@@ -4,9 +4,11 @@ GitHub 私有仓库：[Henry-Sky/GripRecover](https://github.com/Henry-Sky/GripR
 
 研究五指 20-DoF 灵巧手在局部接触失稳后，如何利用接触感知世界模型与强化学习恢复稳定并继续原任务。
 
-当前已完成本地 Python 环境、Wuji 右手 20-DoF 控制、多物体 Hold、Reorient 单目标回放与本地 PPO 训练链路；含可选 RL 依赖时 62 项测试通过。尚无收敛策略，GPU 后端与服务器训练尚未实现。研究范围和阶段验收见 [项目实施指导](GripRecover_项目实施指导.md)，协作约定见 [AGENTS.md](AGENTS.md)。
+当前已完成本地 Python 环境、Wuji 右手 20-DoF 控制、多物体 Hold、Reorient 单目标回放与本地 PPO 训练链路；含可选 RL 依赖时 65 项测试通过。尚无收敛策略，GPU 后端与服务器训练尚未实现。研究范围和阶段验收见 [项目实施指导](GripRecover_项目实施指导.md)，协作约定见 [AGENTS.md](AGENTS.md)。
 
 后续方案见 [落地计划（待审查）](docs/implementation-plan.md)，包含硬件建模依据、对齐验收与分阶段交付。
+
+三个 PPO 基线的起点、目标、成功/失败条件、观察与评价方式见 [任务定义](docs/ppo-task-definitions.md)。Hold/Reorient 对应现行环境，Rotate 为待验证的工程草案。
 
 当前执行顺序见 [后续规划](docs/roadmap-current.md)：圆柱独立验证 → Reorient 可达目标 → PPO 闭环 → A800 → Rotate → 失稳恢复与世界模型。前期基线、物体扩展与对照已完成。
 
