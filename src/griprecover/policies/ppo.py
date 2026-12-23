@@ -26,9 +26,16 @@ def policy_observation(observation: dict) -> np.ndarray:
 
 
 class PPOObservation(gym.ObservationWrapper):
-    def __init__(self, env: ReorientEnv) -> None:
+    def __init__(self, env: ReorientEnv, *, reset_seed: int | None = None) -> None:
         super().__init__(env)
+        self.reset_seed = reset_seed
         self.observation_space = spaces.Box(-np.inf, np.inf, (60,), dtype=np.float32)
+
+    def reset(self, *, seed=None, options=None):
+        observation, info = self.env.reset(
+            seed=seed if self.reset_seed is None else self.reset_seed, options=options
+        )
+        return self.observation(observation), info
 
     def observation(self, observation):
         return policy_observation(observation)

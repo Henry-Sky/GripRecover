@@ -28,22 +28,110 @@ from griprecover.robots.wuji import ROOT
 class TrainingAudit(BaseCallback):
     """Catch warnings before vector auto-reset can clear MuJoCo's counters."""
 
-    def __init__(self):
+    def __init__(self, cfg: dict, directory: Path, manifest: dict):
         super().__init__()
         self.episodes = []
+        self.evaluations = []
+        self.cfg = cfg
+        self.directory = directory
+        self.manifest = manifest
+        self.eval_env = (
+            ReorientEnv(ROOT / cfg["task_config"], variation=cfg["variation"])
+            if cfg.get("development_evaluation")
+            else None
+        )
+        self.clipped_values = 0
+        self.action_values = 0
+        self.min_error = float("inf")
+        self.max_stable_s = 0.0
+
+    def _on_rollout_start(self) -> None:
+        if self.eval_env is not None:
+            interval = self.cfg["development_evaluation"]["every_timesteps"]
+            if self.num_timesteps % interval == 0:
+                self._evaluate()
+
+    def _evaluate(self) -> None:
+        from griprecover.policies.ppo import policy_observation
+
+        if self.evaluations and self.evaluations[-1]["timesteps"] == self.num_timesteps:
+            return
+        env = self.eval_env
+        obs, reset = env.reset(seed=self.cfg["development_evaluation"]["seed"])
+        normalizer = self.model.get_vec_normalize_env()
+        total_reward, max_stable = 0.0, 0.0
+        minimum_error = reset["orientation_error_rad"]
+        while True:
+            action, _ = self.model.predict(
+                normalizer.normalize_obs(policy_observation(obs)), deterministic=True
+            )
+            obs, reward, terminated, truncated, info = env.step(action)
+            total_reward += reward
+            max_stable = max(max_stable, info["stable_duration_s"])
+            minimum_error = min(minimum_error, info["orientation_error_rad"])
+            if info["numerical_warning"]:
+                raise FloatingPointError("Numerical warning in development evaluation")
+            if terminated or truncated:
+                break
+        checkpoint = self.directory / "checkpoints" / f"step_{self.num_timesteps}"
+        checkpoint.mkdir(parents=True, exist_ok=False)
+        save_bundle(checkpoint, self.model, normalizer, self.manifest)
+        row = {
+            "timesteps": self.num_timesteps,
+            "goal_seed": self.cfg["development_evaluation"]["seed"],
+            "target_angle_rad": reset["target_angle_rad"],
+            "is_success": info["is_success"],
+            "failed": info["failed"],
+            "truncated": truncated,
+            "duration_s": info["elapsed_s"],
+            "episode_reward": total_reward,
+            "min_orientation_error_rad": minimum_error,
+            "final_orientation_error_rad": info["orientation_error_rad"],
+            "max_stable_duration_s": max_stable,
+            "checkpoint": str(checkpoint),
+        }
+        self.evaluations.append(row)
+        (self.directory / "development_evaluations.json").write_text(
+            json.dumps(self.evaluations, indent=2) + "\n"
+        )
+        print(
+            f"Development step={self.num_timesteps}: success={info['is_success']}, "
+            f"error_deg={np.rad2deg(info['orientation_error_rad']):.3f}",
+            flush=True,
+        )
+
+    def _on_training_end(self) -> None:
+        if self.eval_env is not None:
+            self._evaluate()
 
     def _on_step(self) -> bool:
         for key in ("rewards", "actions", "new_obs"):
             if not np.isfinite(self.locals[key]).all():
                 raise FloatingPointError(f"Non-finite PPO rollout {key}")
+        self.clipped_values += int(np.count_nonzero(np.abs(self.locals["actions"]) > 1))
+        self.action_values += self.locals["actions"].size
         for info in self.locals["infos"]:
             if info["numerical_warning"]:
                 raise FloatingPointError("MuJoCo numerical warning in a training step")
+            self.min_error = min(self.min_error, info["orientation_error_rad"])
+            self.max_stable_s = max(self.max_stable_s, info["stable_duration_s"])
             if "episode" in info:
                 self.episodes.append(
                     {**info["episode"], "truncated": info["TimeLimit.truncated"]}
                 )
         return True
+
+
+def initialize_actor(model: PPO, env: ReorientEnv, mode: str) -> None:
+    """Change only the initial action mean; no replay trajectory or action wrapper."""
+    if mode == "default":
+        return
+    if mode not in ("zero", "grasp"):
+        raise ValueError("Unknown actor initialization")
+    targets = env.reference_action if mode == "grasp" else np.zeros(20)
+    with torch.no_grad():
+        model.policy.action_net.weight.zero_()
+        model.policy.action_net.bias.copy_(torch.as_tensor(targets))
 
 
 def train_ppo(
@@ -55,6 +143,9 @@ def train_ppo(
 ) -> dict:
     steps = timesteps if timesteps is not None else cfg["total_timesteps"]
     ppo = cfg["ppo"]
+    initialization = cfg.get("actor_initialization", "default")
+    reset_seed = cfg.get("reset_seed")
+    development = cfg.get("development_evaluation")
     if (
         cfg["schema_version"] != 1
         or cfg["seed"] < 0
@@ -65,6 +156,16 @@ def train_ppo(
         or ppo["n_epochs"] < 1
         or steps <= 0
         or steps % ppo["n_steps"]
+        or initialization not in ("default", "zero", "grasp")
+        or (reset_seed is not None and reset_seed < 0)
+        or (
+            development
+            and (
+                development["seed"] < 0
+                or development["every_timesteps"] <= 0
+                or development["every_timesteps"] % ppo["n_steps"]
+            )
+        )
     ):
         raise ValueError("Invalid PPO budget/config; use complete single-env rollouts")
     directory = Path(directory)
@@ -72,7 +173,9 @@ def train_ppo(
     metadata = rl_metadata()
     report = {
         "complete": False,
-        "scope": "CPU integration run; no convergence or recovery claim",
+        "scope": cfg.get(
+            "scope", "CPU integration run; no convergence or recovery claim"
+        ),
         "metadata": metadata,
         "training_config": cfg,
         "requested_additional_timesteps": steps,
@@ -83,22 +186,30 @@ def train_ppo(
     vector = DummyVecEnv(
         [
             lambda: Monitor(
-                PPOObservation(env),
+                PPOObservation(env, reset_seed=reset_seed),
                 str(directory / "episodes"),
                 info_keywords=("is_success", "failed"),
             )
         ]
     )
     normalizer = None
-    audit = TrainingAudit()
+    audit = None
     start = time.perf_counter()
     try:
         contract = interface_contract(env)
+        manifest = {
+            "metadata": metadata,
+            "interface": contract,
+            "training_config": cfg,
+            "resume_from": report["resume_from"],
+        }
+        audit = TrainingAudit(cfg, directory, manifest)
         if resume is None:
             normalizer = VecNormalize(
                 vector, gamma=ppo["gamma"], **cfg["normalization"]
             )
             model = PPO("MlpPolicy", normalizer, seed=cfg["seed"], device="cpu", **ppo)
+            initialize_actor(model, env, initialization)
         else:
             model, normalizer, previous = load_bundle(
                 Path(resume), vector, contract, training=True
@@ -126,12 +237,7 @@ def train_ppo(
             directory,
             model,
             normalizer,
-            {
-                "metadata": metadata,
-                "interface": contract,
-                "training_config": cfg,
-                "resume_from": report["resume_from"],
-            },
+            manifest,
         )
         report.update(
             complete=True,
@@ -142,6 +248,9 @@ def train_ppo(
             previous_optimizer_steps=previous_optimizer_steps,
             optimizer_steps=optimizer_steps(model),
             changed_parameter_tensors=changed,
+            action_clipped_fraction=audit.clipped_values / audit.action_values,
+            min_training_orientation_error_rad=audit.min_error,
+            max_training_stable_duration_s=audit.max_stable_s,
             mujoco_warning_counts=env.data.warning.number.tolist(),
             final_train_metrics={
                 key: float(value) if np.isfinite(value) else None
@@ -159,6 +268,11 @@ def train_ppo(
         raise
     finally:
         report["wall_time_s"] = time.perf_counter() - start
-        report["completed_episodes"] = audit.episodes
+        report["completed_episodes"] = audit.episodes if audit is not None else []
+        report["development_evaluations"] = (
+            audit.evaluations if audit is not None else []
+        )
+        if audit is not None and audit.eval_env is not None:
+            audit.eval_env.close()
         (directory / "training.json").write_text(json.dumps(report, indent=2) + "\n")
         (normalizer if normalizer is not None else vector).close()

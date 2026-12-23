@@ -1,0 +1,5 @@
+schema_version: 1
+training_config: configs/training/ppo_seed0.yaml
+evaluation_config: configs/evaluation/ppo_seed0.yaml
+training_seeds: [17, 18, 19]
+actor_initializations: [zero, grasp]
