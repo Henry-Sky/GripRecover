@@ -1,0 +1,67 @@
+# GripRecover
+
+研究五指 20-DoF 灵巧手在局部接触失稳后，如何利用接触感知世界模型与强化学习恢复稳定并继续原任务。
+
+当前已完成本地 Python 环境、Wuji 右手 20-DoF 控制、立方体接触读取及最小 CPU Hold 环境；38 项测试通过。GPU 后端与训练尚未实现。研究范围和阶段验收见 [项目实施指导](GripRecover_项目实施指导.md)，协作约定见 [AGENTS.md](AGENTS.md)。
+
+后续方案见 [落地计划（待审查）](docs/implementation-plan.md)，包含硬件建模依据、对齐验收与分阶段交付。
+
+当前 Hold 基线之后的执行顺序见 [后续实施步骤](docs/next-steps.md)，近期优先固化基线、扩展物体与初始化、建立训练前对照。
+
+## 本地使用
+
+在项目根目录执行：
+
+```bash
+uv sync --locked
+uv run --locked pytest -q
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+```
+
+Python 固定为 3.12，本机复用现有 uv 管理的 3.12.13。依赖安装到 `.venv/`，下载与构建缓存放在 `.cache/uv/`；两者均不纳入版本控制。无需激活虚拟环境。
+
+`uv.toml` 禁止自动下载 Python。若其他机器缺少解释器，由用户手动安装全局工具后再运行 `uv sync --locked`。环境检查结果和 Homebrew 安装命令见 [本地环境记录](docs/local-environment.md)。
+
+## 仿真与预览
+
+基础测试加载 `assets/scenes/smoke.xml`，验证重力、地面接触、数值有限性及稳定落地，模拟 1000 个物理步（2 秒）。此场景只用于环境验证，不包含灵巧手。
+
+打开预览：
+
+```bash
+uv run --locked python -m mujoco.viewer --mjcf=assets/scenes/smoke.xml
+```
+
+Wuji 手模型的预览与控制测试：
+
+```bash
+# 默认手动控制，展开右侧 Control，拖动关节执行器滑块
+uv run --locked mjpython scripts/preview.py
+
+# 自动逐关节演示
+uv run --locked mjpython scripts/preview.py --demo
+
+uv run --locked python scripts/check_hand.py
+```
+
+滑块数值是关节目标角度（rad）。默认模式会保留手动输入；`--demo` 自动覆盖目标，`--static` 锁定初始姿态。修改后请关闭旧的预览进程并重新启动。手掌和手腕固定，关节控制请使用右侧 Control，而非拖动掌体。
+
+模型与资产已固定上游版本，细节和测试结果见 [手模型说明](docs/robot-model.md)。已验证静态渲染，`mjpython` 预览程序运行并正常退出；交互窗口的屏幕观察尚未验收。macOS 自编脚本若使用 `mujoco.viewer.launch_passive()`，应通过 `uv run mjpython <脚本路径>` 启动。
+
+Mac 用于单环境开发与展示，A800 用于后续并行训练。当前未安装 PyTorch/CUDA 或 GPU 仿真依赖；相关版本待 P2 实测后选定。
+
+## 立方体与 Hold
+
+```bash
+# 手动调节关节；按 G 恢复初始抓取
+uv run --locked mjpython scripts/preview.py --task hold
+
+# 固定抓取目标回放；此模式覆盖手动输入
+uv run --locked mjpython scripts/preview.py --task hold --static
+
+# 无界面完整回合验证
+uv run --locked python scripts/check_hold.py --episodes 10
+```
+
+物体使用自由关节，通过重力与接触获得初始抓取。固定目标控制在 10 个微小初始扰动回合中均满足连续 3 秒保持条件，这是工程验证；尚未训练策略或验证失稳恢复。观察、成功条件与结果见 [Hold 任务说明](docs/hold-task.md)。

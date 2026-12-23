@@ -1,0 +1,31 @@
+# Original Wuji Hand, right side. Reference simulation only; hardware not calibrated.
+model: third_party/wuji-description/hand/body/mjcf/right.xml
+base_body: right_palm_link
+base_position_m: [0.0, 0.0, 0.15]
+base_quaternion_wxyz: [1.0, 0.0, 0.0, 0.0]
+control_substeps: 10
+# Actions are absolute joint position targets normalized to [-1, 1].
+# Order: finger1..finger5, joint1..joint4 (upstream naming).
+joints:
+  - right_finger1_joint1
+  - right_finger1_joint2
+  - right_finger1_joint3
+  - right_finger1_joint4
+  - right_finger2_joint1
+  - right_finger2_joint2
+  - right_finger2_joint3
+  - right_finger2_joint4
+  - right_finger3_joint1
+  - right_finger3_joint2
+  - right_finger3_joint3
+  - right_finger3_joint4
+  - right_finger4_joint1
+  - right_finger4_joint2
+  - right_finger4_joint3
+  - right_finger4_joint4
+  - right_finger5_joint1
+  - right_finger5_joint2
+  - right_finger5_joint3
+  - right_finger5_joint4
+# Upstream joint1 of finger1 has a positive lower limit.
+home_position_rad: [0.1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]

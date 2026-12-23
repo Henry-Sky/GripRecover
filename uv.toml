@@ -1,0 +1,4 @@
+# Keep package downloads/build caches inside the project.
+cache-dir = ".cache/uv"
+# Reuse an installed Python; global interpreter installation is manual.
+python-downloads = "never"

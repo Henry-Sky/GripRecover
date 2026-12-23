@@ -1,0 +1,33 @@
+# Engineering smoke-test settings, not frozen research benchmark thresholds.
+schema_version: 1
+base_position_m: [0.0, 0.0, 0.2]
+# Local +x is the palm-facing direction; rotate it to world +z.
+base_quaternion_wxyz: [0.7071067811865476, 0.0, -0.7071067811865476, 0.0]
+object:
+  half_size_m: 0.025
+  mass_kg: 0.05
+  friction: [1.0, 0.005, 0.0001]
+  initial_position_palm_m: [0.045, 0.0, 0.08]
+  reset_position_noise_m: 0.0005
+# Free physics throughout reset: ramp from open to these targets, then settle.
+grasp_position_rad: [0.9, 0.45, 0.8, 0.8, 1.0, 0, 1.0, 1.0, 1.0, 0, 1.0, 1.0, 1.0, 0, 1.0, 1.0, 1.0, 0, 1.0, 1.0]
+reset_ramp_s: 0.5
+reset_settle_s: 3.0
+reset_max_initial_penetration_m: 0.001
+contact_force_threshold_n: 0.01
+hold:
+  position_tolerance_m: 0.02
+  orientation_tolerance_rad: 0.35
+  linear_speed_tolerance_m_s: 0.02
+  angular_speed_tolerance_rad_s: 0.3
+  required_contact_fingers: 2
+  consecutive_stable_s: 3.0
+  max_episode_s: 8.0
+  drop_height_world_m: 0.1
+  recoverable_radius_m: 0.15
+reward:
+  stable: 1.0
+  position_error: 5.0
+  orientation_error: 0.1
+  action_change: 0.01
+  failure: 5.0
