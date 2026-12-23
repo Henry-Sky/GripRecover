@@ -26,7 +26,7 @@
 
 圆柱默认姿态已基于开发集冻结并完成独立验证（初始化与 Hold 均 100/100），旧姿态保存在 `configs/grasps/wuji_cylinder_v1.yaml`。Reorient 原型见 `docs/reorient-task.md`，单个已验证轨迹见 `docs/reorient-reachability.md`，当前后续优先级见 `docs/roadmap-current.md`；接口、可达性示例与已训练策略必须分开表述。
 
-本地 Stable-Baselines3 PPO 训练、保存、继续训练和 Mac checkpoint 回放入口见 `docs/ppo-local.md`，需要可选 `rl` 依赖。首版 B0 输入为 53 维状态加 7 维目标，不含接触特征；后续接触特征策略单独标注。短预算链路通过不代表任务收敛；继续训练是恢复权重/优化器/归一化后开始新回合，不是恢复完整仿真与随机数状态。
+本地 Stable-Baselines3 PPO 训练、保存、继续训练和 Mac checkpoint 回放入口见 `docs/ppo-local.md`，需要可选 `rl` 依赖。首版 B0 输入为 53 维状态加 7 维目标，不含接触特征；后续接触特征策略单独标注。三种子各 512→640 步的工程检查已完成，三个模型的评价均为 0/3，不代表任务收敛；继续训练是恢复权重/优化器/归一化后开始新回合，不是恢复完整仿真与随机数状态。
 
 | 阶段 | 主要交付物 | 验收门槛 |
 | --- | --- | --- |
