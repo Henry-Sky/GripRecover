@@ -9,7 +9,7 @@ from pathlib import Path
 import mujoco
 import mujoco.viewer
 
-from griprecover.robots.wuji import ROOT, WujiHand
+from griprecover.robots.wuji import WujiHand
 
 
 def main() -> None:
@@ -17,7 +17,9 @@ def main() -> None:
     parser.add_argument(
         "--seconds", type=float, default=0, help="0: until window closes"
     )
-    parser.add_argument("--task", choices=("hand", "hold", "reorient"), default="hand")
+    parser.add_argument(
+        "--task", choices=("hand", "hold", "reorient", "rotate"), default="hand"
+    )
     parser.add_argument(
         "--object", choices=("cube", "cylinder", "sphere"), default="cube"
     )
@@ -37,7 +39,7 @@ def main() -> None:
         parser.error("--seed must be non-negative")
     if args.task != "hand" and args.demo:
         parser.error("--demo is for the bare hand; --static only holds grasp targets")
-    if args.task == "reorient" and args.object != "cube":
+    if args.task in ("reorient", "rotate") and args.object != "cube":
         parser.error("Reorient currently supports the cube only")
     if args.replay and (
         args.task != "reorient" or args.seed != 0 or args.variation != "nominal"
@@ -45,25 +47,28 @@ def main() -> None:
         parser.error(
             "--replay requires --task reorient, --seed 0 and nominal variation"
         )
-    if args.checkpoint and args.task != "reorient":
-        parser.error("--checkpoint requires --task reorient")
+    if args.checkpoint and args.task == "hand":
+        parser.error("--checkpoint requires a task environment")
     env = None
     replay = None
     policy = None
     automatic_done = False
     if args.task != "hand":
-        from griprecover.envs.hold import HoldEnv
+        from griprecover.envs.tasks import make_task
 
-        if args.task == "reorient":
-            from griprecover.envs.reorient import ReorientEnv
-
-            task_config = ROOT / "configs/tasks/reorient.yaml"
-            if args.checkpoint:
-                saved = json.loads((args.checkpoint / "manifest.json").read_text())
-                task_config = ROOT / saved["training_config"]["task_config"]
-            env = ReorientEnv(task_config, variation=args.variation)
-        else:
-            env = HoldEnv(object_name=args.object, variation=args.variation)
+        cfg = {
+            "task": args.task,
+            "task_config": f"configs/tasks/{args.task}.yaml",
+            "variation": args.variation,
+            "object": args.object,
+        }
+        if args.checkpoint:
+            saved = json.loads((args.checkpoint / "manifest.json").read_text())
+            cfg = saved["training_config"].copy()
+            if cfg.get("task", "reorient") != args.task:
+                parser.error("Checkpoint task does not match --task")
+            cfg["variation"] = args.variation
+        env = make_task(cfg)
         observation, info = env.reset(seed=args.seed)
         hand = env.hand
         static_targets = env.grasp_targets

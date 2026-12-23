@@ -4,11 +4,11 @@ GitHub 私有仓库：[Henry-Sky/GripRecover](https://github.com/Henry-Sky/GripR
 
 研究五指 20-DoF 灵巧手在局部接触失稳后，如何利用接触感知世界模型与强化学习恢复稳定并继续原任务。
 
-当前已完成本地 Python 环境、Wuji 右手 20-DoF 控制、多物体 Hold、Reorient 单目标回放与本地 PPO 训练链路；含可选 RL 依赖时 65 项测试通过。尚无收敛策略，GPU 后端与服务器训练尚未实现。研究范围和阶段验收见 [项目实施指导](GripRecover_项目实施指导.md)，协作约定见 [AGENTS.md](AGENTS.md)。
+当前已完成本地 Python 环境、Wuji 右手 20-DoF 控制、多物体 Hold、Reorient 单目标回放与本地 PPO 训练链路；含可选 RL 依赖时 71 项测试通过。尚无收敛策略，GPU 后端与服务器训练尚未实现。研究范围和阶段验收见 [项目实施指导](GripRecover_项目实施指导.md)，协作约定见 [AGENTS.md](AGENTS.md)。
 
 后续方案见 [落地计划（待审查）](docs/implementation-plan.md)，包含硬件建模依据、对齐验收与分阶段交付。
 
-三个 PPO 基线的起点、目标、成功/失败条件、观察与评价方式见 [任务定义](docs/ppo-task-definitions.md)。Hold/Reorient 对应现行环境，Rotate 为待验证的工程草案。
+三个 PPO 基线的起点、目标、成功/失败条件、观察与评价方式见 [任务定义](docs/ppo-task-definitions.md)。三个环境均已实现工程入口；Rotate 的物理可达性和策略效果仍待验证。
 
 当前以 [阶段一：跑通完整实验流程](docs/phase-one.md) 为执行重点：本机三任务 PPO → 交互数据 → Pod 世界模型与辅助 PPO → 同平台对比 → Mac 回放。详细顺序见 [后续规划](docs/roadmap-current.md)；先完成工程闭环，再提高成功率和开展正式研究对照。
 
@@ -33,7 +33,7 @@ uv run --locked ruff format --check .
 
 Python 固定为 3.12，本机复用现有 uv 管理的 3.12.13。依赖安装到 `.venv/`，下载与构建缓存放在 `.cache/uv/`；两者均不纳入版本控制。无需激活虚拟环境。
 
-`uv.toml` 禁止自动下载 Python。若其他机器缺少解释器，由用户手动安装全局工具后再运行 `uv sync --locked`。环境检查结果和 Homebrew 安装命令见 [本地环境记录](docs/local-environment.md)。
+`pyproject.toml` 的 uv 配置禁止自动下载 Python。若其他机器缺少解释器，由用户手动安装全局工具后再运行 `uv sync --locked`。环境检查结果和 Homebrew 安装命令见 [本地环境记录](docs/local-environment.md)。
 
 版本控制、远端地址和同步命令见 [Git 配置记录](docs/git-setup.md)。
 

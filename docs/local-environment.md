@@ -92,3 +92,5 @@ xcode-select --install
 - 未初始化 Git、创建提交或连接远程仓库。
 - 未检查 A800 环境，未安装 GPU 依赖，未启动训练。
 - 完成 Viewer 与版本控制准备后，再按指导进入 P1 手模型选型、许可核查和 20-DoF 映射验证。
+
+阶段一后续更新：uv 的缓存与禁止自动下载设置已迁入 `pyproject.toml`，统一声明 Linux CPU 版 PyTorch 索引；Pod 的 uv/Python 放在项目 `.tools/`，不复制 Mac 虚拟环境。

@@ -3,6 +3,7 @@
 import hashlib
 import importlib.metadata
 import json
+import shutil
 from pathlib import Path
 
 import gymnasium as gym
@@ -18,18 +19,27 @@ from griprecover.evaluation.hold import run_metadata
 from griprecover.robots.wuji import DEFAULT_CONFIG, ROOT
 
 
-def policy_observation(observation: dict) -> np.ndarray:
+def policy_observation(
+    observation: dict, world_model=None, reference_action=None
+) -> np.ndarray:
     """B0 input: 53 state values then 7 target values, without contact features."""
-    return np.concatenate((observation["state"], observation["target_pose"])).astype(
-        np.float32
-    )
+    goal = observation.get("rotation_goal", observation["target_pose"])
+    pieces = [observation["state"], goal]
+    if world_model is not None:
+        pieces.append(world_model.features(observation["state"], reference_action))
+    return np.concatenate(pieces).astype(np.float32)
 
 
 class PPOObservation(gym.ObservationWrapper):
-    def __init__(self, env: ReorientEnv, *, reset_seed: int | None = None) -> None:
+    def __init__(
+        self, env: ReorientEnv, *, reset_seed: int | None = None, world_model=None
+    ) -> None:
         super().__init__(env)
         self.reset_seed = reset_seed
-        self.observation_space = spaces.Box(-np.inf, np.inf, (60,), dtype=np.float32)
+        self.world_model = world_model
+        size = 62 if "rotation_goal" in env.observation_space.spaces else 60
+        size += 13 if world_model is not None else 0
+        self.observation_space = spaces.Box(-np.inf, np.inf, (size,), dtype=np.float32)
 
     def reset(self, *, seed=None, options=None):
         observation, info = self.env.reset(
@@ -38,11 +48,13 @@ class PPOObservation(gym.ObservationWrapper):
         return self.observation(observation), info
 
     def observation(self, observation):
-        return policy_observation(observation)
+        return policy_observation(
+            observation, self.world_model, self.env.reference_action
+        )
 
 
-def interface_contract(env: ReorientEnv) -> dict:
-    return {
+def interface_contract(env: ReorientEnv, world_model=None) -> dict:
+    result = {
         "schema_version": 1,
         "observation": {
             "fields": ["state", "target_pose"],
@@ -66,6 +78,17 @@ def interface_contract(env: ReorientEnv) -> dict:
             (ROOT / "assets/hands/wuji/source.json").read_text()
         ),
     }
+
+    if "rotation_goal" in env.observation_space.spaces:
+        result["observation"]["fields"] = ["state", "rotation_goal"]
+        result["observation"]["dimensions"] = [53, 9]
+    if world_model is not None:
+        result["prediction_features"] = {
+            "dimension": 13,
+            "world_model_files": world_model.fingerprint,
+            "reference_action": env.reference_action.tolist(),
+        }
+    return result
 
 
 def rl_metadata() -> dict:
@@ -94,6 +117,10 @@ def optimizer_steps(model: PPO) -> int:
 def save_bundle(
     directory: Path, model: PPO, normalizer: VecNormalize, manifest: dict
 ) -> None:
+    manifest = manifest.copy()
+    source = manifest.pop("world_model_source", None)
+    if source is not None:
+        shutil.copytree(source, directory / "worldmodel", dirs_exist_ok=True)
     model.save(directory / "model.zip")
     normalizer.save(directory / "vecnormalize.pkl")
     manifest = {
@@ -136,14 +163,26 @@ class FrozenPPOPolicy:
     """Deterministic CPU inference; normalization statistics never update here."""
 
     def __init__(self, directory: Path, env: ReorientEnv) -> None:
-        vector_env = DummyVecEnv([lambda: PPOObservation(env)])
+        from griprecover.worldmodels.mlp import FrozenWorldModel
+
+        wm_path = Path(directory) / "worldmodel"
+        self.world_model = FrozenWorldModel(wm_path) if wm_path.is_dir() else None
+        self.reference_action = env.reference_action.copy()
+        vector_env = DummyVecEnv(
+            [lambda: PPOObservation(env, world_model=self.world_model)]
+        )
         self.model, self.normalizer, self.manifest = load_bundle(
-            Path(directory), vector_env, interface_contract(env), training=False
+            Path(directory),
+            vector_env,
+            interface_contract(env, self.world_model),
+            training=False,
         )
         torch.set_num_threads(self.manifest["training_config"]["torch_threads"])
         self.model.policy.set_training_mode(False)
 
     def action(self, observation: dict) -> np.ndarray:
-        normalized = self.normalizer.normalize_obs(policy_observation(observation))
+        normalized = self.normalizer.normalize_obs(
+            policy_observation(observation, self.world_model, self.reference_action)
+        )
         action, _ = self.model.predict(normalized, deterministic=True)
         return action

@@ -14,6 +14,7 @@ from stable_baselines3.common.vec_env import DummyVecEnv, VecNormalize
 
 from griprecover.envs.hold import HoldResetError
 from griprecover.envs.reorient import ReorientEnv
+from griprecover.envs.tasks import make_task
 from griprecover.policies.ppo import (
     PPOObservation,
     interface_contract,
@@ -35,11 +36,7 @@ class TrainingAudit(BaseCallback):
         self.cfg = cfg
         self.directory = directory
         self.manifest = manifest
-        self.eval_env = (
-            ReorientEnv(ROOT / cfg["task_config"], variation=cfg["variation"])
-            if cfg.get("development_evaluation")
-            else None
-        )
+        self.eval_env = make_task(cfg) if cfg.get("development_evaluation") else None
         self.clipped_values = 0
         self.action_values = 0
         self.min_error = float("inf")
@@ -63,7 +60,16 @@ class TrainingAudit(BaseCallback):
         minimum_error = reset["orientation_error_rad"]
         while True:
             action, _ = self.model.predict(
-                normalizer.normalize_obs(policy_observation(obs)), deterministic=True
+                normalizer.normalize_obs(
+                    policy_observation(
+                        obs,
+                        getattr(
+                            self.training_env.venv.envs[0].env, "world_model", None
+                        ),
+                        env.reference_action,
+                    )
+                ),
+                deterministic=True,
             )
             obs, reward, terminated, truncated, info = env.step(action)
             total_reward += reward
@@ -182,11 +188,15 @@ def train_ppo(
         "resume_from": str(resume) if resume is not None else None,
     }
     torch.set_num_threads(cfg["torch_threads"])
-    env = ReorientEnv(ROOT / cfg["task_config"], variation=cfg["variation"])
+    env = make_task(cfg)
+    from griprecover.worldmodels.mlp import FrozenWorldModel
+
+    wm_source = ROOT / cfg["world_model"] if cfg.get("world_model") else None
+    world_model = FrozenWorldModel(wm_source) if wm_source else None
     vector = DummyVecEnv(
         [
             lambda: Monitor(
-                PPOObservation(env, reset_seed=reset_seed),
+                PPOObservation(env, reset_seed=reset_seed, world_model=world_model),
                 str(directory / "episodes"),
                 info_keywords=("is_success", "failed"),
             )
@@ -196,13 +206,15 @@ def train_ppo(
     audit = None
     start = time.perf_counter()
     try:
-        contract = interface_contract(env)
+        contract = interface_contract(env, world_model)
         manifest = {
             "metadata": metadata,
             "interface": contract,
             "training_config": cfg,
             "resume_from": report["resume_from"],
         }
+        if wm_source is not None:
+            manifest["world_model_source"] = str(wm_source)
         audit = TrainingAudit(cfg, directory, manifest)
         if resume is None:
             normalizer = VecNormalize(

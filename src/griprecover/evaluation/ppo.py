@@ -4,10 +4,9 @@ import json
 from pathlib import Path
 
 from griprecover.envs.hold import HoldResetError
-from griprecover.envs.reorient import ReorientEnv
+from griprecover.envs.tasks import make_task
 from griprecover.evaluation.hold import _initialization_fingerprint
 from griprecover.policies.ppo import FrozenPPOPolicy, rl_metadata
-from griprecover.robots.wuji import ROOT
 
 
 def evaluate_ppo(directory: Path, config: dict, output: Path) -> dict:
@@ -22,7 +21,7 @@ def evaluate_ppo(directory: Path, config: dict, output: Path) -> dict:
         raise ValueError("Invalid paired PPO evaluation configuration")
     saved = json.loads((directory / "manifest.json").read_text())
     cfg = saved["training_config"]
-    env = ReorientEnv(ROOT / cfg["task_config"], variation=cfg["variation"])
+    env = make_task(cfg)
     report = {
         "schema_version": 1,
         "complete": False,
@@ -96,7 +95,7 @@ def evaluate_ppo(directory: Path, config: dict, output: Path) -> dict:
                         "controller": controller,
                         "reset_valid": True,
                         "initial_state_fingerprint": current,
-                        "target_angle_rad": reset_info["target_angle_rad"],
+                        "target_angle_rad": reset_info.get("target_angle_rad"),
                         "is_success": info["is_success"],
                         "outcome": "success"
                         if info["is_success"]
@@ -108,6 +107,9 @@ def evaluate_ppo(directory: Path, config: dict, output: Path) -> dict:
                         "duration_s": info["elapsed_s"],
                         "episode_reward": total_reward,
                         "final_orientation_error_rad": info["orientation_error_rad"],
+                        "net_rotation_rad": info.get("net_rotation_rad"),
+                        "stable_duration_s": info["stable_duration_s"],
+                        "contact_fingers": info["contact_fingers"],
                         "mujoco_warning_counts": env.data.warning.number.tolist(),
                     }
                 )
