@@ -1,5 +1,7 @@
 # GripRecover 后续实施步骤（待审查）
 
+本文件保留首次 Hold 之后的阶段计划与已发生进度。当前执行优先级已更新至 [当前后续规划](roadmap-current.md)，后续以该文件的圆柱验证、Reorient 可达性和 PPO 闭环顺序推进。
+
 日期：2026-12-22。依据：[总体落地计划](implementation-plan.md)、[Hold 验证记录](hold-task.md)。本文规划后续工作，本次不启动训练或修改运行环境。
 
 后续进度：用户已授权完善 Git 并推送 GitHub，本地 `main` 与首次版本快照已建立，同名私有仓库已创建，见 [Git 配置记录](git-setup.md)。任务 A 的屏幕交互验收仍待完成。

@@ -28,4 +28,22 @@ uv run --locked python scripts/refine_cylinder_grasp.py --stage development
 uv run --locked python scripts/refine_cylinder_grasp.py --stage validation
 ```
 
-开发命令不会自动修改默认姿态；当前默认文件是依据已完成的开发选择冻结的。验证报告保存到 `outputs/cylinder_grasp_validation.json`，完成后再记录结果，不用验证集继续调整参数。
+开发命令不会自动修改默认姿态；当前默认文件是依据已完成的开发选择冻结的。验证报告保存到 `outputs/cylinder_grasp_validation.json`，验证结果如下；未用验证集继续调整参数。
+
+## 独立验证结果
+
+冻结代码：`d71bfb4a483f6a92568404498b48004dce9d135b`，运行开始时工作树干净。两个姿态的同一 seed 使用完全相同的位置、朝向、质量和摩擦采样。没有修改成功门槛，也没有静默重采样。
+
+| 变化 | 原初始化 / 20 | 原保持 / 20 | 新初始化 / 20 | 新保持 / 20 |
+| --- | --- | --- | --- | --- |
+| nominal | 19 | 19 | 20 | 20 |
+| position | 15 | 15 | 20 | 20 |
+| orientation | 18 | 17 | 20 | 20 |
+| physics | 17 | 17 | 20 | 20 |
+| combined | 11 | 9 | 20 | 20 |
+
+合计：原姿态初始化 80/100、正式保持 77/100；新姿态两项均为 100/100。实际执行 180 个正式 Hold 回合，另 20 次原姿态初始化失败保留在分母中。没有观察到数值警告。
+
+这支持在当前工程分布中使用新默认姿态；不证明未见物体泛化或其 Reorient/Rotate 可操作性。旧 900 项记录仍对应旧姿态与旧种子，不替换历史结果。
+
+统计、每次失败和 Reorient 诊断见 [本轮汇总](cylinder-reorient-summary.json)。

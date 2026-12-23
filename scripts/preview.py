@@ -24,6 +24,9 @@ def main() -> None:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--demo", action="store_true", help="Automatically sweep joints")
     mode.add_argument("--static", action="store_true", help="Lock the initial pose")
+    mode.add_argument(
+        "--replay", action="store_true", help="Replay the known seed-0 Reorient example"
+    )
     args = parser.parse_args()
     if args.seconds < 0:
         parser.error("--seconds must be non-negative")
@@ -33,7 +36,15 @@ def main() -> None:
         parser.error("--demo is for the bare hand; --static only holds grasp targets")
     if args.task == "reorient" and args.object != "cube":
         parser.error("Reorient currently supports the cube only")
+    if args.replay and (
+        args.task != "reorient" or args.seed != 0 or args.variation != "nominal"
+    ):
+        parser.error(
+            "--replay requires --task reorient, --seed 0 and nominal variation"
+        )
     env = None
+    replay = None
+    replay_done = False
     if args.task != "hand":
         from griprecover.envs.hold import HoldEnv
 
@@ -47,12 +58,18 @@ def main() -> None:
         hand = env.hand
         static_targets = env.grasp_targets
         print(
-            f"Hold {args.object}/{args.variation}: {info['contact_fingers']} fingers in contact. G: restore grasp."
+            f"{args.task.capitalize()} {args.object}/{args.variation}: {info['contact_fingers']} fingers in contact. G: restore grasp."
         )
         if args.task == "reorient":
+            print("Cyan translucent box: target pose.")
+        if args.replay:
+            from griprecover.policies.reorient_replay import ReorientReplay
+
+            replay = ReorientReplay(env, seed=args.seed)
             print(
-                "Cyan translucent box: target pose. Match it using the Control sliders."
+                "Automatic joint trajectory: overrides sliders. G: replay from reset."
             )
+            print("One known initial state and goal; not a trained policy.")
     else:
         hand = WujiHand()
         static_targets = hand.home
@@ -62,7 +79,7 @@ def main() -> None:
         if key == ord("G"):
             reset_requested.set()
 
-    if not (args.demo or args.static):
+    if not (args.demo or args.static or args.replay):
         print(
             "Manual control: expand Control in the right panel and drag actuator sliders."
         )
@@ -89,12 +106,28 @@ def main() -> None:
             if reset_requested.is_set():
                 if env is not None:
                     env.reset(seed=args.seed)
+                    if replay is not None:
+                        replay = ReorientReplay(env, seed=args.seed)
+                        replay_done = False
                 else:
                     hand.reset()
                 reset_requested.clear()
             # Import slider changes before stepping. Manual mode keeps data.ctrl.
             viewer.sync()
-            if args.demo:
+            if replay is not None:
+                if not replay_done:
+                    _, _, terminated, truncated, info = env.step(
+                        replay.action(env.elapsed_steps)
+                    )
+                    replay_done = terminated or truncated
+                    if replay_done:
+                        print(
+                            f"Replay ended: success={info['is_success']}, "
+                            f"time={info['elapsed_s']:.2f}s, "
+                            f"error={info['orientation_error_rad']:.4f} rad. "
+                            "Display paused. G: restart."
+                        )
+            elif args.demo:
                 hand.step(hand.demo_action(hand.data.time))
             elif args.static:
                 hand.step(hand.targets_to_action(static_targets))
