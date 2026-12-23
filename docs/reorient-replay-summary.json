@@ -2,8 +2,8 @@
   "schema_version": 1,
   "scope": "one development trajectory; not a learned or general policy",
   "metadata": {
-    "git_commit": "d71bfb4a483f6a92568404498b48004dce9d135b",
-    "git_dirty": true,
+    "git_commit": "db6b04ae271939b8dc7e969384ff01f996fc1f9d",
+    "git_dirty": false,
     "upstream_revision": "21af8a041ede95e8e8c9993db85a2dd7c4646e72",
     "versions": {
       "mujoco": "4.2.0",
@@ -486,8 +486,8 @@
   "last_50_steps_all_stable": true,
   "fixed_grasp_same_seed": {
     "metadata": {
-      "git_commit": "d71bfb4a483f6a92568404498b48004dce9d135b",
-      "git_dirty": true,
+      "git_commit": "db6b04ae271939b8dc7e969384ff01f996fc1f9d",
+      "git_dirty": false,
       "upstream_revision": "21af8a041ede95e8e8c9993db85a2dd7c4646e72",
       "versions": {
         "mujoco": "4.2.0",

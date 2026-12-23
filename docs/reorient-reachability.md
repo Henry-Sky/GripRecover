@@ -17,6 +17,8 @@ uv run --locked mjpython scripts/preview.py --task reorient --replay
 
 ## 验证结果
 
+正式回放与同目标固定抓取对照均从代码 `db6b04ae2719` 的干净工作树启动；完整提交 ID 和依赖版本记录在摘要中。
+
 | 项目 | 新环境回放结果 |
 | --- | --- |
 | 固定掌部 +X 轴目标 | −15.1653° |
