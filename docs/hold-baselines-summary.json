@@ -1284,5 +1284,6 @@
       "max_position_error_m": 0.19984415588714247,
       "mean_control_step_ms": 1.3615649716905183
     }
-  ]
+  ],
+  "unique_initialization_failure_count": 14
 }
