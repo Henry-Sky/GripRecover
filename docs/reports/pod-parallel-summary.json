@@ -1,0 +1,363 @@
+{
+  "complete": true,
+  "scope": "Single training seed development experiment; no method effectiveness claim",
+  "experiment_commit": "1e38117d1ea83d3952873322fbc133bf42d568cb",
+  "training_seed": 17,
+  "evaluation_seeds": [
+    21000,
+    21001,
+    21002,
+    21003,
+    21004,
+    21005,
+    21006,
+    21007,
+    21008,
+    21009
+  ],
+  "num_envs": 128,
+  "global_steps_per_job": 1048576,
+  "global_steps_total": 6291456,
+  "batch_wall_s": 1676.2672197818756,
+  "download": {
+    "verified": true,
+    "files": 1315,
+    "bytes": 65286544,
+    "commit": "1e38117d1ea83d3952873322fbc133bf42d568cb"
+  },
+  "mac_replay": {
+    "complete": true,
+    "source_commit": "1e38117d1ea83d3952873322fbc133bf42d568cb",
+    "seed": 21000,
+    "scope": "One full deterministic Mac episode per downloaded model, with matched fixed control; no GUI validation",
+    "models": [
+      {
+        "name": "reorient_ppo",
+        "complete": true,
+        "model_sha256": "94941376bb7a9f77fa4ea832af31ac5d2cd06bcfc810e58ebaf0a386a7ecd2b8",
+        "summary": [
+          {
+            "controller": "fixed",
+            "attempted": 1,
+            "initialized": 1,
+            "successes": 0
+          },
+          {
+            "controller": "ppo",
+            "attempted": 1,
+            "initialized": 1,
+            "successes": 0
+          }
+        ],
+        "max_pod_mac_final_error_difference_rad": 4.986768522285967e-07,
+        "metadata": {
+          "git_commit": "1e38117d1ea83d3952873322fbc133bf42d568cb",
+          "git_dirty": false,
+          "upstream_revision": "21af8a041ede95e8e8c9993db85a2dd7c4646e72",
+          "versions": {
+            "mujoco": "4.2.0",
+            "numpy": "2.5.5",
+            "gymnasium": "1.4.0",
+            "griprecover": "0.1.0",
+            "torch": "2.16.0",
+            "stable-baselines3": "2.9.2"
+          }
+        }
+      },
+      {
+        "name": "reorient_wm_ppo",
+        "complete": true,
+        "model_sha256": "ec23ace58476f0d49b253d2718224a93e57dc2c551c6676a12fe15dc256445fb",
+        "summary": [
+          {
+            "controller": "fixed",
+            "attempted": 1,
+            "initialized": 1,
+            "successes": 0
+          },
+          {
+            "controller": "ppo",
+            "attempted": 1,
+            "initialized": 1,
+            "successes": 0
+          }
+        ],
+        "max_pod_mac_final_error_difference_rad": 6.34442911540134e-08,
+        "metadata": {
+          "git_commit": "1e38117d1ea83d3952873322fbc133bf42d568cb",
+          "git_dirty": false,
+          "upstream_revision": "21af8a041ede95e8e8c9993db85a2dd7c4646e72",
+          "versions": {
+            "mujoco": "4.2.0",
+            "numpy": "2.5.5",
+            "gymnasium": "1.4.0",
+            "griprecover": "0.1.0",
+            "torch": "2.16.0",
+            "stable-baselines3": "2.9.2"
+          }
+        }
+      },
+      {
+        "name": "rotate_ppo",
+        "complete": true,
+        "model_sha256": "81feea8b00e21a6f45fdc076a0a2bf0de72d55650c8328b798c628a1f096c77f",
+        "summary": [
+          {
+            "controller": "fixed",
+            "attempted": 1,
+            "initialized": 1,
+            "successes": 0
+          },
+          {
+            "controller": "ppo",
+            "attempted": 1,
+            "initialized": 1,
+            "successes": 0
+          }
+        ],
+        "max_pod_mac_final_error_difference_rad": 3.035935104978016e-07,
+        "metadata": {
+          "git_commit": "1e38117d1ea83d3952873322fbc133bf42d568cb",
+          "git_dirty": false,
+          "upstream_revision": "21af8a041ede95e8e8c9993db85a2dd7c4646e72",
+          "versions": {
+            "mujoco": "4.2.0",
+            "numpy": "2.5.5",
+            "gymnasium": "1.4.0",
+            "griprecover": "0.1.0",
+            "torch": "2.16.0",
+            "stable-baselines3": "2.9.2"
+          }
+        }
+      },
+      {
+        "name": "rotate_wm_ppo",
+        "complete": true,
+        "model_sha256": "f03b965f021b675a01e48e097ad7317e4fa84f7cb91889980e03aff55af92353",
+        "summary": [
+          {
+            "controller": "fixed",
+            "attempted": 1,
+            "initialized": 1,
+            "successes": 0
+          },
+          {
+            "controller": "ppo",
+            "attempted": 1,
+            "initialized": 1,
+            "successes": 0
+          }
+        ],
+        "max_pod_mac_final_error_difference_rad": 7.97138802605124e-07,
+        "metadata": {
+          "git_commit": "1e38117d1ea83d3952873322fbc133bf42d568cb",
+          "git_dirty": false,
+          "upstream_revision": "21af8a041ede95e8e8c9993db85a2dd7c4646e72",
+          "versions": {
+            "mujoco": "4.2.0",
+            "numpy": "2.5.5",
+            "gymnasium": "1.4.0",
+            "griprecover": "0.1.0",
+            "torch": "2.16.0",
+            "stable-baselines3": "2.9.2"
+          }
+        }
+      },
+      {
+        "name": "hold_ppo",
+        "complete": true,
+        "model_sha256": "759d9fc72218b577073d0f722b490dbe8ddcd7c64deb88f5505b60112e239aaf",
+        "summary": [
+          {
+            "controller": "fixed",
+            "attempted": 1,
+            "initialized": 1,
+            "successes": 1
+          },
+          {
+            "controller": "ppo",
+            "attempted": 1,
+            "initialized": 1,
+            "successes": 1
+          }
+        ],
+        "max_pod_mac_final_error_difference_rad": 1.5837520184192044e-10,
+        "metadata": {
+          "git_commit": "1e38117d1ea83d3952873322fbc133bf42d568cb",
+          "git_dirty": false,
+          "upstream_revision": "21af8a041ede95e8e8c9993db85a2dd7c4646e72",
+          "versions": {
+            "mujoco": "4.2.0",
+            "numpy": "2.5.5",
+            "gymnasium": "1.4.0",
+            "griprecover": "0.1.0",
+            "torch": "2.16.0",
+            "stable-baselines3": "2.9.2"
+          }
+        }
+      },
+      {
+        "name": "hold_wm_ppo",
+        "complete": true,
+        "model_sha256": "f81a0d77474463f83fe1d584c16b74207b8f3d403d96de0693c22412085bc38a",
+        "summary": [
+          {
+            "controller": "fixed",
+            "attempted": 1,
+            "initialized": 1,
+            "successes": 1
+          },
+          {
+            "controller": "ppo",
+            "attempted": 1,
+            "initialized": 1,
+            "successes": 1
+          }
+        ],
+        "max_pod_mac_final_error_difference_rad": 2.0115342724835727e-10,
+        "metadata": {
+          "git_commit": "1e38117d1ea83d3952873322fbc133bf42d568cb",
+          "git_dirty": false,
+          "upstream_revision": "21af8a041ede95e8e8c9993db85a2dd7c4646e72",
+          "versions": {
+            "mujoco": "4.2.0",
+            "numpy": "2.5.5",
+            "gymnasium": "1.4.0",
+            "griprecover": "0.1.0",
+            "torch": "2.16.0",
+            "stable-baselines3": "2.9.2"
+          }
+        }
+      }
+    ],
+    "wall_time_s": 14.494078159332275
+  },
+  "runs": [
+    {
+      "name": "reorient_ppo",
+      "task": "reorient",
+      "method": "ppo",
+      "steps": 1048576,
+      "train_s": 207.77099675312638,
+      "successes": 0,
+      "attempted": 10,
+      "outcomes": {
+        "time_limit": 10
+      },
+      "mean_final_error_deg": 13.985047847032487,
+      "fixed_mean_final_error_deg": 18.26754335361996,
+      "mean_net_rotation_deg": null,
+      "mean_reward": -109.6218685544352,
+      "min_training_error_deg": 2.044581468188795,
+      "max_training_stable_s": 0.02,
+      "training_completed_episodes": 2560,
+      "training_successes": 0,
+      "optimizer_steps": 10240
+    },
+    {
+      "name": "reorient_wm_ppo",
+      "task": "reorient",
+      "method": "wm_ppo",
+      "steps": 1048576,
+      "train_s": 224.230464739725,
+      "successes": 0,
+      "attempted": 10,
+      "outcomes": {
+        "time_limit": 10
+      },
+      "mean_final_error_deg": 17.636533541485512,
+      "fixed_mean_final_error_deg": 18.26754335361996,
+      "mean_net_rotation_deg": null,
+      "mean_reward": -129.65552737773726,
+      "min_training_error_deg": 2.0634586102845573,
+      "max_training_stable_s": 0.02,
+      "training_completed_episodes": 2560,
+      "training_successes": 0,
+      "optimizer_steps": 10240
+    },
+    {
+      "name": "rotate_ppo",
+      "task": "rotate",
+      "method": "ppo",
+      "steps": 1048576,
+      "train_s": 194.35295062698424,
+      "successes": 0,
+      "attempted": 10,
+      "outcomes": {
+        "time_limit": 10
+      },
+      "mean_final_error_deg": 6.914088316405911,
+      "fixed_mean_final_error_deg": 7.147403016051231,
+      "mean_net_rotation_deg": 3.57140728230426,
+      "mean_reward": -146.4981792270781,
+      "min_training_error_deg": 0.013985384945102446,
+      "max_training_stable_s": 0.06,
+      "training_completed_episodes": 1024,
+      "training_successes": 0,
+      "optimizer_steps": 10240
+    },
+    {
+      "name": "rotate_wm_ppo",
+      "task": "rotate",
+      "method": "wm_ppo",
+      "steps": 1048576,
+      "train_s": 202.82136219367385,
+      "successes": 0,
+      "attempted": 10,
+      "outcomes": {
+        "time_limit": 10
+      },
+      "mean_final_error_deg": 5.214481897659748,
+      "fixed_mean_final_error_deg": 7.147403016051231,
+      "mean_net_rotation_deg": -0.3474129969622861,
+      "mean_reward": -146.8794358935407,
+      "min_training_error_deg": 0.013313244616923717,
+      "max_training_stable_s": 0.06,
+      "training_completed_episodes": 1024,
+      "training_successes": 0,
+      "optimizer_steps": 10240
+    },
+    {
+      "name": "hold_ppo",
+      "task": "hold",
+      "method": "ppo",
+      "steps": 1048576,
+      "train_s": 220.83338946849108,
+      "successes": 10,
+      "attempted": 10,
+      "outcomes": {
+        "success": 10
+      },
+      "mean_final_error_deg": 6.137916908676703,
+      "fixed_mean_final_error_deg": 5.279995830523591,
+      "mean_net_rotation_deg": null,
+      "mean_reward": 159.44478011297534,
+      "min_training_error_deg": 0.01249172021625826,
+      "max_training_stable_s": 1.0,
+      "training_completed_episodes": 2560,
+      "training_successes": 0,
+      "optimizer_steps": 10240
+    },
+    {
+      "name": "hold_wm_ppo",
+      "task": "hold",
+      "method": "wm_ppo",
+      "steps": 1048576,
+      "train_s": 233.653913712129,
+      "successes": 10,
+      "attempted": 10,
+      "outcomes": {
+        "success": 10
+      },
+      "mean_final_error_deg": 6.959634961976325,
+      "fixed_mean_final_error_deg": 5.279995830523591,
+      "mean_net_rotation_deg": null,
+      "mean_reward": 165.73664921827242,
+      "min_training_error_deg": 0.0030408919614250234,
+      "max_training_stable_s": 0.92,
+      "training_completed_episodes": 2560,
+      "training_successes": 0,
+      "optimizer_steps": 10240
+    }
+  ]
+}

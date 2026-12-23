@@ -1,5 +1,7 @@
 # Pod 并行训练与后台守护
 
+本轮已完成，实际结果、下载校验及 Mac 预览命令见 [128 路训练报告](reports/pod-parallel-comparison.md)。
+
 本轮将三个任务的普通 PPO 与预测特征辅助 PPO 全部放到 `/workspace/GripRecover`，按 Reorient → Rotate → Hold 顺序串行执行六个作业。Mac 负责开发和回放。配置见 `configs/training/pod_background.yaml`；这是单训练种子 17 的开发实验，不能代替至少三个训练种子的正式对比。
 
 每个作业预算为 **1,048,576 条全局真实环境转移**，不是每个 worker 各一百万步。PPO 每环境 rollout 为 128 步；32/64/128 环境分别组成 4096/8192/16384 条转移，再进行优化。每个采样进程限制为一个计算线程，训练主进程四线程；使用原生 MuJoCo CPU 后端和 CPU 网络。
