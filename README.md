@@ -10,7 +10,7 @@ GitHub 私有仓库：[Henry-Sky/GripRecover](https://github.com/Henry-Sky/GripR
 
 三个 PPO 基线的起点、目标、成功/失败条件、观察与评价方式见 [任务定义](docs/ppo-task-definitions.md)。Hold/Reorient 对应现行环境，Rotate 为待验证的工程草案。
 
-当前执行顺序见 [后续规划](docs/roadmap-current.md)：圆柱独立验证 → Reorient 可达目标 → PPO 闭环 → A800 → Rotate → 失稳恢复与世界模型。前期基线、物体扩展与对照已完成。
+当前以 [阶段一：跑通完整实验流程](docs/phase-one.md) 为执行重点：本机三任务 PPO → 交互数据 → Pod 世界模型与辅助 PPO → 同平台对比 → Mac 回放。详细顺序见 [后续规划](docs/roadmap-current.md)；先完成工程闭环，再提高成功率和开展正式研究对照。
 
 ## 本地使用
 
