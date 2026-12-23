@@ -8,13 +8,15 @@
 
 基于当前 Hold 结果的后续优先级、任务包与训练依赖见 [后续实施步骤](next-steps.md)。近期建议先固化基线、扩展物体/初始状态和训练前对照；P2 按 Hold → Reorient → Rotate 分别完成环境与训练验证。
 
+版本控制进度：已初始化本地 `main` 并创建首次提交，GitHub 私有仓库为 [Henry-Sky/GripRecover](https://github.com/Henry-Sky/GripRecover)；同步方式见 [Git 配置记录](git-setup.md)。
+
 依据：[项目实施指导](../GripRecover_项目实施指导.md)、[协作指南](../AGENTS.md)、[本地环境记录](local-environment.md)。如本计划调整了原指导的优先顺序，以用户审查后的版本为准。
 
 ## 1. 目标与当前起点
 
 最终演示：五指灵巧手正常旋转物体 → 正在接触的一根手指短时失去接触 → 其他手指补偿 → 物体重新稳定 → 继续旋转。实验分别衡量稳定恢复和任务续接，并通过对照验证世界模型的价值。
 
-已具备：项目内 Python 3.12.13 环境、MuJoCo 4.2.0、NumPy/PyYAML、Gymnasium、pytest/Ruff、锁文件、无界面基础仿真，以及参考 Wuji 手模型、20 维位置控制、手—立方体接触与最小 Hold 任务。尚缺：Viewer 屏幕交互验收、Git 仓库、圆柱/球及更多姿态、Reorient/Rotate、GPU 后端和训练。A800 的驱动、显存、CUDA 及访问方式未知。
+已具备：项目内 Python 3.12.13 环境、MuJoCo 4.2.0、NumPy/PyYAML、Gymnasium、pytest/Ruff、锁文件、本地 Git 与 GitHub 私有仓库，以及参考 Wuji 手模型、20 维位置控制、手—立方体接触与最小 Hold 任务。尚缺：Viewer 屏幕交互验收、圆柱/球及更多姿态、Reorient/Rotate、GPU 后端和训练。A800 的驱动、显存、CUDA 及访问方式未知。
 
 建议第一批只执行 P0 收尾与 P1。后续按验收推进，先建立 PPO 与扰动基准，再进行世界模型及闭环控制。模型结构的复杂度随对照证据增加。
 
