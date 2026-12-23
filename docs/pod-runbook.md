@@ -2,6 +2,8 @@
 
 已验证容器为 `world-model/henry-workstation-worker-0` 的 `pytorch`，Pod 项目目录为 `/workspace/GripRecover`。代码从 GitHub SSH clone，训练产物留在项目 `outputs/`。本次运行和结果见 [报告](reports/phase-one-comparison.md)。
 
+后台并行训练的预算、守护与启停命令见 [Pod 后台训练](pod-background.md)。
+
 ## 代码同步
 
 ```bash

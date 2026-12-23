@@ -1,6 +1,7 @@
 """Small CPU PPO jobs and checkpoint continuation using the established SB3 loop."""
 
 import json
+import os
 import time
 from pathlib import Path
 
@@ -9,14 +10,12 @@ import torch
 from stable_baselines3 import PPO
 from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.logger import configure
-from stable_baselines3.common.monitor import Monitor
-from stable_baselines3.common.vec_env import DummyVecEnv, VecNormalize
+from stable_baselines3.common.vec_env import VecNormalize
 
 from griprecover.envs.hold import HoldResetError
 from griprecover.envs.reorient import ReorientEnv
 from griprecover.envs.tasks import make_task
 from griprecover.policies.ppo import (
-    PPOObservation,
     interface_contract,
     load_bundle,
     optimizer_steps,
@@ -24,12 +23,14 @@ from griprecover.policies.ppo import (
     save_bundle,
 )
 from griprecover.robots.wuji import ROOT
+from griprecover.training.runtime import write_json
+from griprecover.training.vector import make_vector
 
 
 class TrainingAudit(BaseCallback):
     """Catch warnings before vector auto-reset can clear MuJoCo's counters."""
 
-    def __init__(self, cfg: dict, directory: Path, manifest: dict):
+    def __init__(self, cfg: dict, directory: Path, manifest: dict, world_model=None):
         super().__init__()
         self.episodes = []
         self.evaluations = []
@@ -41,8 +42,49 @@ class TrainingAudit(BaseCallback):
         self.action_values = 0
         self.min_error = float("inf")
         self.max_stable_s = 0.0
+        self.world_model = world_model
+        self.last_progress = 0.0
+        self.last_checkpoint = None
+
+    def _progress(self, force=False):
+        now = time.time()
+        if force or now - self.last_progress >= 5:
+            write_json(
+                self.directory / "progress.json",
+                {
+                    "updated_at": now,
+                    "pid": os.getpid(),
+                    "state": "training",
+                    "timesteps": self.num_timesteps,
+                    "num_envs": self.cfg.get("num_envs", 1),
+                    "optimizer_steps": optimizer_steps(self.model),
+                    "completed_episodes": len(self.episodes),
+                    "last_checkpoint": self.last_checkpoint,
+                },
+            )
+            self.last_progress = now
+
+    def _on_training_start(self):
+        self._progress(True)
+
+    def _checkpoint(self):
+        target = self.directory / "checkpoints" / f"step_{self.num_timesteps}"
+        if not target.exists():
+            temporary = target.with_name(
+                f".step_{self.num_timesteps}.{os.getpid()}.tmp"
+            )
+            temporary.mkdir(parents=True, exist_ok=False)
+            save_bundle(
+                temporary, self.model, self.model.get_vec_normalize_env(), self.manifest
+            )
+            temporary.replace(target)
+        self.last_checkpoint = str(target)
+        self._progress(True)
 
     def _on_rollout_start(self) -> None:
+        interval = self.cfg.get("checkpoint_every_timesteps")
+        if interval and self.num_timesteps > 0 and self.num_timesteps % interval == 0:
+            self._checkpoint()
         if self.eval_env is not None:
             interval = self.cfg["development_evaluation"]["every_timesteps"]
             if self.num_timesteps % interval == 0:
@@ -63,9 +105,7 @@ class TrainingAudit(BaseCallback):
                 normalizer.normalize_obs(
                     policy_observation(
                         obs,
-                        getattr(
-                            self.training_env.venv.envs[0].env, "world_model", None
-                        ),
+                        self.world_model,
                         env.reference_action,
                     )
                 ),
@@ -85,7 +125,7 @@ class TrainingAudit(BaseCallback):
         row = {
             "timesteps": self.num_timesteps,
             "goal_seed": self.cfg["development_evaluation"]["seed"],
-            "target_angle_rad": reset["target_angle_rad"],
+            "target_angle_rad": reset.get("target_angle_rad"),
             "is_success": info["is_success"],
             "failed": info["failed"],
             "truncated": truncated,
@@ -107,6 +147,8 @@ class TrainingAudit(BaseCallback):
         )
 
     def _on_training_end(self) -> None:
+        if self.cfg.get("checkpoint_every_timesteps"):
+            self._checkpoint()
         if self.eval_env is not None:
             self._evaluate()
 
@@ -125,6 +167,7 @@ class TrainingAudit(BaseCallback):
                 self.episodes.append(
                     {**info["episode"], "truncated": info["TimeLimit.truncated"]}
                 )
+        self._progress()
         return True
 
 
@@ -149,6 +192,8 @@ def train_ppo(
 ) -> dict:
     steps = timesteps if timesteps is not None else cfg["total_timesteps"]
     ppo = cfg["ppo"]
+    count = cfg.get("num_envs", 1)
+    rollout_size = ppo["n_steps"] * count
     initialization = cfg.get("actor_initialization", "default")
     reset_seed = cfg.get("reset_seed")
     development = cfg.get("development_evaluation")
@@ -156,12 +201,14 @@ def train_ppo(
         cfg["schema_version"] != 1
         or cfg["seed"] < 0
         or cfg["torch_threads"] < 1
+        or count < 1
         or ppo["n_steps"] <= 1
         or ppo["batch_size"] <= 1
-        or ppo["n_steps"] % ppo["batch_size"]
+        or rollout_size % ppo["batch_size"]
         or ppo["n_epochs"] < 1
         or steps <= 0
-        or steps % ppo["n_steps"]
+        or steps % rollout_size
+        or (cfg.get("checkpoint_every_timesteps", rollout_size) % rollout_size)
         or initialization not in ("default", "zero", "grasp")
         or (reset_seed is not None and reset_seed < 0)
         or (
@@ -169,11 +216,12 @@ def train_ppo(
             and (
                 development["seed"] < 0
                 or development["every_timesteps"] <= 0
-                or development["every_timesteps"] % ppo["n_steps"]
+                or development["every_timesteps"] % rollout_size
             )
         )
     ):
-        raise ValueError("Invalid PPO budget/config; use complete single-env rollouts")
+        unit = "single-env" if count == 1 else "vector"
+        raise ValueError(f"Invalid PPO budget/config; use complete {unit} rollouts")
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=False)
     metadata = rl_metadata()
@@ -193,15 +241,7 @@ def train_ppo(
 
     wm_source = ROOT / cfg["world_model"] if cfg.get("world_model") else None
     world_model = FrozenWorldModel(wm_source) if wm_source else None
-    vector = DummyVecEnv(
-        [
-            lambda: Monitor(
-                PPOObservation(env, reset_seed=reset_seed, world_model=world_model),
-                str(directory / "episodes"),
-                info_keywords=("is_success", "failed"),
-            )
-        ]
-    )
+    vector = make_vector(cfg, directory, env, world_model)
     normalizer = None
     audit = None
     start = time.perf_counter()
@@ -215,7 +255,7 @@ def train_ppo(
         }
         if wm_source is not None:
             manifest["world_model_source"] = str(wm_source)
-        audit = TrainingAudit(cfg, directory, manifest)
+        audit = TrainingAudit(cfg, directory, manifest, world_model)
         if resume is None:
             normalizer = VecNormalize(
                 vector, gamma=ppo["gamma"], **cfg["normalization"]
@@ -260,6 +300,8 @@ def train_ppo(
             previous_optimizer_steps=previous_optimizer_steps,
             optimizer_steps=optimizer_steps(model),
             changed_parameter_tensors=changed,
+            num_envs=count,
+            rollout_size=rollout_size,
             action_clipped_fraction=audit.clipped_values / audit.action_values,
             min_training_orientation_error_rad=audit.min_error,
             max_training_stable_duration_s=audit.max_stable_s,
@@ -288,3 +330,13 @@ def train_ppo(
             audit.eval_env.close()
         (directory / "training.json").write_text(json.dumps(report, indent=2) + "\n")
         (normalizer if normalizer is not None else vector).close()
+        env.close()
+        write_json(
+            directory / "progress.json",
+            {
+                "updated_at": time.time(),
+                "state": "completed" if report["complete"] else "failed",
+                "timesteps": report.get("num_timesteps"),
+                "pid": os.getpid(),
+            },
+        )
