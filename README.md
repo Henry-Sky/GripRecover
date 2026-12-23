@@ -4,7 +4,7 @@ GitHub 私有仓库：[Henry-Sky/GripRecover](https://github.com/Henry-Sky/GripR
 
 研究五指 20-DoF 灵巧手在局部接触失稳后，如何利用接触感知世界模型与强化学习恢复稳定并继续原任务。
 
-当前已完成本地 Python 环境、Wuji 右手 20-DoF 控制、多物体 Hold、Reorient 目标接口与单个可达目标回放；57 项测试通过。GPU 后端与训练尚未实现。研究范围和阶段验收见 [项目实施指导](GripRecover_项目实施指导.md)，协作约定见 [AGENTS.md](AGENTS.md)。
+当前已完成本地 Python 环境、Wuji 右手 20-DoF 控制、多物体 Hold、Reorient 单目标回放与本地 PPO 训练链路；含可选 RL 依赖时 62 项测试通过。尚无收敛策略，GPU 后端与服务器训练尚未实现。研究范围和阶段验收见 [项目实施指导](GripRecover_项目实施指导.md)，协作约定见 [AGENTS.md](AGENTS.md)。
 
 后续方案见 [落地计划（待审查）](docs/implementation-plan.md)，包含硬件建模依据、对齐验收与分阶段交付。
 
@@ -61,7 +61,7 @@ uv run --locked python scripts/check_hand.py
 
 模型与资产已固定上游版本，细节和测试结果见 [手模型说明](docs/robot-model.md)。已验证静态渲染，`mjpython` 预览程序运行并正常退出；交互窗口的屏幕观察尚未验收。macOS 自编脚本若使用 `mujoco.viewer.launch_passive()`，应通过 `uv run mjpython <脚本路径>` 启动。
 
-Mac 用于单环境开发与展示，A800 用于后续并行训练。当前未安装 PyTorch/CUDA 或 GPU 仿真依赖；相关版本待 P2 实测后选定。
+Mac 用于单环境开发与展示，A800 用于后续并行训练。PyTorch 与 PPO 为可选项目依赖；CUDA 构建与 GPU 仿真后端尚未选定，待服务器实际验证。
 
 ## 立方体与 Hold
 
@@ -104,4 +104,13 @@ uv run --locked mjpython scripts/preview.py --task reorient --replay
 uv run --locked python scripts/replay_reorient.py
 ```
 
-默认手动调节关节，青色框为目标姿态。`--replay` 通过受限关节命令完成一个约 15° 的目标，尚无已训练或通用的调姿策略。任务语义见 [Reorient 说明](docs/reorient-task.md)，轨迹证据与适用范围见 [可达性记录](docs/reorient-reachability.md)。
+默认手动调节关节，青色框为目标姿态。`--replay` 通过受限关节命令完成一个约 15° 的目标，尚无收敛的通用调姿策略。任务语义见 [Reorient 说明](docs/reorient-task.md)，轨迹证据与适用范围见 [可达性记录](docs/reorient-reachability.md)。
+
+## 本地 PPO 短训练
+
+```bash
+uv sync --locked --extra rl
+uv run --locked --extra rl python scripts/check_ppo.py --output outputs/ppo_smoke
+```
+
+包含三训练种子的采样、优化、保存、继续训练和同初态固定抓取对照。训练预算用于检查工程链路，不保证任务成功。单独训练、模型回放、观察契约和恢复语义见 [本地 PPO 说明](docs/ppo-local.md)。

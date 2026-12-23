@@ -1,13 +1,15 @@
 """Control Wuji joints with the right-side Control sliders; macOS uses mjpython."""
 
 import argparse
+import json
 import threading
 import time
+from pathlib import Path
 
 import mujoco
 import mujoco.viewer
 
-from griprecover.robots.wuji import WujiHand
+from griprecover.robots.wuji import ROOT, WujiHand
 
 
 def main() -> None:
@@ -27,6 +29,7 @@ def main() -> None:
     mode.add_argument(
         "--replay", action="store_true", help="Replay the known seed-0 Reorient example"
     )
+    mode.add_argument("--checkpoint", type=Path, help="Run a saved PPO bundle")
     args = parser.parse_args()
     if args.seconds < 0:
         parser.error("--seconds must be non-negative")
@@ -42,19 +45,26 @@ def main() -> None:
         parser.error(
             "--replay requires --task reorient, --seed 0 and nominal variation"
         )
+    if args.checkpoint and args.task != "reorient":
+        parser.error("--checkpoint requires --task reorient")
     env = None
     replay = None
-    replay_done = False
+    policy = None
+    automatic_done = False
     if args.task != "hand":
         from griprecover.envs.hold import HoldEnv
 
         if args.task == "reorient":
             from griprecover.envs.reorient import ReorientEnv
 
-            env = ReorientEnv(variation=args.variation)
+            task_config = ROOT / "configs/tasks/reorient.yaml"
+            if args.checkpoint:
+                saved = json.loads((args.checkpoint / "manifest.json").read_text())
+                task_config = ROOT / saved["training_config"]["task_config"]
+            env = ReorientEnv(task_config, variation=args.variation)
         else:
             env = HoldEnv(object_name=args.object, variation=args.variation)
-        _, info = env.reset(seed=args.seed)
+        observation, info = env.reset(seed=args.seed)
         hand = env.hand
         static_targets = env.grasp_targets
         print(
@@ -70,6 +80,12 @@ def main() -> None:
                 "Automatic joint trajectory: overrides sliders. G: replay from reset."
             )
             print("One known initial state and goal; not a trained policy.")
+        if args.checkpoint:
+            from griprecover.policies.ppo import FrozenPPOPolicy
+
+            policy = FrozenPPOPolicy(args.checkpoint, env)
+            print("PPO checkpoint: deterministic actions; normalization frozen.")
+            print("Automatic control overrides sliders. G: restart from the same seed.")
     else:
         hand = WujiHand()
         static_targets = hand.home
@@ -79,7 +95,7 @@ def main() -> None:
         if key == ord("G"):
             reset_requested.set()
 
-    if not (args.demo or args.static or args.replay):
+    if not (args.demo or args.static or args.replay or args.checkpoint):
         print(
             "Manual control: expand Control in the right panel and drag actuator sliders."
         )
@@ -105,24 +121,26 @@ def main() -> None:
                 break
             if reset_requested.is_set():
                 if env is not None:
-                    env.reset(seed=args.seed)
+                    observation, _ = env.reset(seed=args.seed)
+                    automatic_done = False
                     if replay is not None:
                         replay = ReorientReplay(env, seed=args.seed)
-                        replay_done = False
                 else:
                     hand.reset()
                 reset_requested.clear()
             # Import slider changes before stepping. Manual mode keeps data.ctrl.
             viewer.sync()
-            if replay is not None:
-                if not replay_done:
-                    _, _, terminated, truncated, info = env.step(
+            if replay is not None or policy is not None:
+                if not automatic_done:
+                    observation, _, terminated, truncated, info = env.step(
                         replay.action(env.elapsed_steps)
+                        if replay is not None
+                        else policy.action(observation)
                     )
-                    replay_done = terminated or truncated
-                    if replay_done:
+                    automatic_done = terminated or truncated
+                    if automatic_done:
                         print(
-                            f"Replay ended: success={info['is_success']}, "
+                            f"Automatic episode ended: success={info['is_success']}, "
                             f"time={info['elapsed_s']:.2f}s, "
                             f"error={info['orientation_error_rad']:.4f} rad. "
                             "Display paused. G: restart."

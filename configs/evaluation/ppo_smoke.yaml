@@ -1,0 +1,7 @@
+schema_version: 1
+# Frozen before the first short training job; engineering evaluation only.
+seeds: [4000, 4001, 4002]
+controllers: [fixed, ppo]
+deterministic: true
+training_seeds: [17, 18, 19]
+continuation_timesteps: 128
