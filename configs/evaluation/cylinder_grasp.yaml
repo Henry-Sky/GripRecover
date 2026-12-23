@@ -1,0 +1,17 @@
+schema_version: 1
+baseline_profile: configs/grasps/wuji_cylinder_v1.yaml
+candidate_profile: configs/grasps/wuji_cylinder.yaml
+development:
+  seeds: {start: 0, count: 10}
+  variations: [nominal, position, combined]
+  candidates:
+    - {name: baseline, initial_z_m: 0.08, finger_flexion_rad: 1.0}
+    - {name: distal_5mm, initial_z_m: 0.085, finger_flexion_rad: 1.0}
+    - {name: distal_10mm, initial_z_m: 0.09, finger_flexion_rad: 1.0}
+    - {name: flexion_1_1, initial_z_m: 0.08, finger_flexion_rad: 1.1}
+    - {name: distal_5mm_flexion_1_1, initial_z_m: 0.085, finger_flexion_rad: 1.1}
+    - {name: distal_10mm_flexion_1_1, initial_z_m: 0.09, finger_flexion_rad: 1.1}
+# Frozen before inspecting validation outcomes. No goal/force thresholds change.
+validation:
+  seeds: {start: 200, count: 20}
+  variations: [nominal, position, orientation, physics, combined]

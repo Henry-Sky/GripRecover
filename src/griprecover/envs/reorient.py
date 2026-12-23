@@ -1,0 +1,90 @@
+"""Cube target-orientation task; reuses Hold physics, contact and failure semantics."""
+
+from pathlib import Path
+
+import mujoco
+import numpy as np
+import yaml
+
+from griprecover.envs.hold import HoldEnv
+from griprecover.robots.wuji import ROOT
+
+DEFAULT_CONFIG = ROOT / "configs/tasks/reorient.yaml"
+
+
+class ReorientEnv(HoldEnv):
+    """A task interface, not a trained or verified target-reaching controller."""
+
+    def __init__(
+        self, config_path: Path = DEFAULT_CONFIG, *, variation="nominal"
+    ) -> None:
+        self.reorient_config = yaml.safe_load(Path(config_path).read_text())
+        cfg = self.reorient_config
+        if cfg["schema_version"] != 1:
+            raise ValueError("Unsupported Reorient configuration schema")
+        axis = np.asarray(cfg["target"]["axis_palm"], dtype=float)
+        if (
+            axis.shape != (3,)
+            or not np.isfinite(axis).all()
+            or np.linalg.norm(axis) == 0
+        ):
+            raise ValueError("Expected a finite non-zero target axis")
+        self.target_axis = axis / np.linalg.norm(axis)
+        low, high = cfg["target"]["angle_range_deg"]
+        success = cfg["success"]
+        if not 0 < success["orientation_tolerance_deg"] < low <= high < 45:
+            raise ValueError(
+                "Cube goals must exceed tolerance and remain below 45 degrees"
+            )
+        if success["consecutive_stable_s"] <= 0 or success["max_episode_s"] <= 0:
+            raise ValueError("Expected positive Reorient durations")
+        super().__init__(
+            ROOT / cfg["hold_config"], object_name="cube", variation=variation
+        )
+        self.config["reorient"] = cfg
+        self.config["hold"].update(
+            orientation_tolerance_rad=float(
+                np.deg2rad(success["orientation_tolerance_deg"])
+            ),
+            consecutive_stable_s=success["consecutive_stable_s"],
+            max_episode_s=success["max_episode_s"],
+        )
+
+    def reset(self, *, seed=None, options=None):
+        super().reset(seed=seed, options=options)
+        self.initial_pose = self.target_pose.copy()
+        target = self.reorient_config["target"]
+        angle = self.np_random.uniform(*target["angle_range_deg"])
+        if target["random_direction"] and self.np_random.integers(2) == 0:
+            angle = -angle
+        self.target_angle_rad = float(np.deg2rad(angle))
+        delta = np.zeros(4)
+        mujoco.mju_axisAngle2Quat(delta, self.target_axis, self.target_angle_rad)
+        # Both quaternions are in the fixed palm frame: rotate about a palm axis.
+        mujoco.mju_mulQuat(self.target_pose[3:], delta, self.initial_pose[3:])
+        obs, info = self._observe()
+        self._previous_orientation_error = info["orientation_error_rad"]
+        info.update(task="reorient", target_angle_rad=self.target_angle_rad)
+        return obs, info
+
+    def step(self, action):
+        previous_action = self._last_action.copy() if self._has_reset else None
+        obs, _, terminated, truncated, info = super().step(action)
+        progress = self._previous_orientation_error - info["orientation_error_rad"]
+        self._previous_orientation_error = info["orientation_error_rad"]
+        weights = self.reorient_config["reward"]
+        reward = (
+            weights["angular_progress"] * progress
+            - weights["orientation_error"] * info["orientation_error_rad"]
+            + weights["stable"] * float(info["is_stable"])
+            - weights["action_change"]
+            * float(np.mean((info["executed_action"] - previous_action) ** 2))
+            - weights["failure"] * float(info["failed"])
+            + weights["success"] * float(info["is_success"])
+        )
+        info.update(
+            task="reorient",
+            angular_progress_rad=progress,
+            target_angle_rad=self.target_angle_rad,
+        )
+        return obs, float(reward), terminated, truncated, info

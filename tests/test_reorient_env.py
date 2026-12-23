@@ -1,0 +1,86 @@
+"""Check nontrivial goals, reproducibility, dwell and failure semantics."""
+
+import mujoco
+import numpy as np
+import pytest
+
+from griprecover.envs.reorient import ReorientEnv
+
+
+def test_goal_is_nontrivial_and_reset_does_not_teleport_object():
+    env = ReorientEnv()
+    obs, info = env.reset(seed=0)
+    assert env.observation_space.contains(obs)
+    assert abs(info["target_angle_rad"]) >= np.deg2rad(15)
+    assert info["orientation_error_rad"] == pytest.approx(abs(info["target_angle_rad"]))
+    assert not info["is_stable"] and not info["is_success"]
+    np.testing.assert_allclose(env._object_state()[1], env.initial_pose[3:])
+    np.testing.assert_allclose(obs["target_pose"][:3], obs["state"][40:43])
+
+
+def test_goal_sampling_is_reproducible():
+    env = ReorientEnv()
+    first, _ = env.reset(seed=3)
+    env.step(env.reference_action)
+    second, _ = env.reset(seed=3)
+    for key in first:
+        np.testing.assert_array_equal(first[key], second[key])
+    third, _ = env.reset(seed=4)
+    assert not np.array_equal(first["target_pose"], third["target_pose"])
+
+
+def test_stationary_grasp_does_not_get_hold_success_early():
+    env = ReorientEnv()
+    env.reset(seed=0)
+    for _ in range(50):
+        _, reward, terminated, truncated, info = env.step(env.reference_action)
+        assert np.isfinite(reward)
+        assert not terminated and not truncated and not info["is_success"]
+    assert info["stable_duration_s"] == 0
+
+
+def test_goal_dwell_uses_reorient_window():
+    env = ReorientEnv()
+    env.reset(seed=0)
+    # Diagnostic achieved-goal case: change only the goal, never the physical object.
+    # Let the reference controller reach a quieter physical state first.
+    for _ in range(100):
+        env.hand.step(env.reference_action)
+    mujoco.mj_forward(env.model, env.data)
+    position, quaternion, _ = env._object_state()
+    env.target_pose[:] = np.concatenate((position, quaternion))
+    env._previous_orientation_error = 0.0
+    for _ in range(49):
+        _, _, terminated, truncated, info = env.step(env.reference_action)
+        assert not terminated and not truncated
+    _, _, terminated, truncated, info = env.step(env.reference_action)
+    assert terminated and not truncated and info["is_success"]
+    assert info["stable_duration_s"] == pytest.approx(1.0)
+
+
+def test_drop_is_still_a_failure_with_goal_task():
+    env = ReorientEnv()
+    env.reset(seed=0)
+    env.data.qpos[env.object_qpos : env.object_qpos + 3] = [0.4, 0, 0.04]
+    _, _, terminated, truncated, info = env.step(env.reference_action)
+    assert terminated and not truncated and info["failed"] and not info["is_success"]
+
+
+def test_step_before_reset_rejected():
+    env = ReorientEnv()
+    with pytest.raises(RuntimeError, match="reset"):
+        env.step(env.reference_action)
+
+
+def test_goal_decoration_does_not_modify_physics():
+    from griprecover.visualization import add_goal_box
+
+    env = ReorientEnv()
+    env.reset(seed=0)
+    before = env.data.qpos.copy()
+    geometry_count = env.model.ngeom
+    scene = mujoco.MjvScene(env.model, maxgeom=10)
+    add_goal_box(scene, env)
+    assert scene.ngeom == 1
+    assert env.model.ngeom == geometry_count
+    np.testing.assert_array_equal(env.data.qpos, before)

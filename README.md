@@ -4,7 +4,7 @@ GitHub 私有仓库：[Henry-Sky/GripRecover](https://github.com/Henry-Sky/GripR
 
 研究五指 20-DoF 灵巧手在局部接触失稳后，如何利用接触感知世界模型与强化学习恢复稳定并继续原任务。
 
-当前已完成本地 Python 环境、Wuji 右手 20-DoF 控制、多物体接触与 CPU Hold 环境；48 项测试通过。GPU 后端与训练尚未实现。研究范围和阶段验收见 [项目实施指导](GripRecover_项目实施指导.md)，协作约定见 [AGENTS.md](AGENTS.md)。
+当前已完成本地 Python 环境、Wuji 右手 20-DoF 控制、多物体 Hold 与 Reorient 目标接口原型；55 项测试通过。GPU 后端与训练尚未实现。研究范围和阶段验收见 [项目实施指导](GripRecover_项目实施指导.md)，协作约定见 [AGENTS.md](AGENTS.md)。
 
 后续方案见 [落地计划（待审查）](docs/implementation-plan.md)，包含硬件建模依据、对齐验收与分阶段交付。
 
@@ -89,3 +89,13 @@ uv run --locked python scripts/evaluate_hold.py
 已将物体、抓取姿态和初始变化分开配置，并实现固定目标、开手和随机动作的相同初始化对照。定义与统计方式见 [多物体 Hold 说明](docs/hold-objects.md)。
 
 900 项工程对照已完成：每种物体 100 次初始化设置下，固定目标保持成功为立方体 100、圆柱 85、球 100；圆柱的 14 次初始化失败仍保留在分母中。结果不代表学习或恢复能力，详见 [完整分条件结果](docs/hold-baselines-results.md)。
+
+圆柱默认准备抓取已依据独立开发集冻结改进，原姿态及验证协议见 [圆柱抓取记录](docs/cylinder-grasp.md)。
+
+## Reorient 原型
+
+```bash
+uv run --locked mjpython scripts/preview.py --task reorient
+```
+
+默认手动调节关节，青色框为目标姿态；当前尚无自动到达目标的策略。任务语义、验证边界及后续工作见 [Reorient 说明](docs/reorient-task.md)。

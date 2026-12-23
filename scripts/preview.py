@@ -15,7 +15,7 @@ def main() -> None:
     parser.add_argument(
         "--seconds", type=float, default=0, help="0: until window closes"
     )
-    parser.add_argument("--task", choices=("hand", "hold"), default="hand")
+    parser.add_argument("--task", choices=("hand", "hold", "reorient"), default="hand")
     parser.add_argument(
         "--object", choices=("cube", "cylinder", "sphere"), default="cube"
     )
@@ -29,19 +29,30 @@ def main() -> None:
         parser.error("--seconds must be non-negative")
     if args.seed < 0:
         parser.error("--seed must be non-negative")
-    if args.task == "hold" and args.demo:
-        parser.error("--demo is for the bare hand; use --task hold --static for Hold")
+    if args.task != "hand" and args.demo:
+        parser.error("--demo is for the bare hand; --static only holds grasp targets")
+    if args.task == "reorient" and args.object != "cube":
+        parser.error("Reorient currently supports the cube only")
     env = None
-    if args.task == "hold":
+    if args.task != "hand":
         from griprecover.envs.hold import HoldEnv
 
-        env = HoldEnv(object_name=args.object, variation=args.variation)
+        if args.task == "reorient":
+            from griprecover.envs.reorient import ReorientEnv
+
+            env = ReorientEnv(variation=args.variation)
+        else:
+            env = HoldEnv(object_name=args.object, variation=args.variation)
         _, info = env.reset(seed=args.seed)
         hand = env.hand
         static_targets = env.grasp_targets
         print(
             f"Hold {args.object}/{args.variation}: {info['contact_fingers']} fingers in contact. G: restore grasp."
         )
+        if args.task == "reorient":
+            print(
+                "Cyan translucent box: target pose. Match it using the Control sliders."
+            )
     else:
         hand = WujiHand()
         static_targets = hand.home
@@ -89,6 +100,12 @@ def main() -> None:
                 hand.step(hand.targets_to_action(static_targets))
             else:
                 hand.step()
+            if args.task == "reorient":
+                from griprecover.visualization import add_goal_box
+
+                with viewer.lock():
+                    viewer.user_scn.ngeom = 0
+                    add_goal_box(viewer.user_scn, env)
             viewer.sync()
             deadline += hand.control_timestep
             remaining = deadline - time.monotonic()
