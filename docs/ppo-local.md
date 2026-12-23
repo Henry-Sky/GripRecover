@@ -1,5 +1,7 @@
 # 本地 PPO 训练与回放
 
+本文保留首次 Reorient PPO 接入与62项测试的历史记录。后续三个任务、71项跨平台测试、Pod 世界模型对比和 Mac 回放均已执行，当前结果见 [阶段一报告](reports/phase-one-comparison.md)。
+
 已接入 Stable-Baselines3 PPO、观察归一化、模型保存、恢复训练、固定控制对照和 Mac 回放。完整测试 62 项通过；这是 CPU 训练链路，不等同于已学会 Reorient。单目标关节轨迹仍是独立的可达性示例，不用于初始化或替代 PPO 的动作。
 
 ## 环境与入口

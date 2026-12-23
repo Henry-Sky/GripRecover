@@ -1,0 +1,2427 @@
+{
+  "schema_version": 1,
+  "scope": "single-seed phase-one workflow verification, not research effectiveness evidence",
+  "experiment_commit": "8593822c097f899b24b55442cd37f5b235340edb",
+  "protocol": {
+    "schema_version": 1,
+    "tasks": [
+      "hold",
+      "reorient",
+      "rotate"
+    ],
+    "training_seed": 17,
+    "ppo_timesteps": 2048,
+    "ppo_rollout_steps": 256,
+    "evaluation_seeds": [
+      20000,
+      20001,
+      20002
+    ],
+    "dataset_train_seeds": [
+      10000,
+      10001,
+      10002
+    ],
+    "dataset_validation_seeds": [
+      11000,
+      11001,
+      11002
+    ],
+    "dataset_controllers": [
+      "fixed",
+      "ppo",
+      "random"
+    ],
+    "world_model_epochs": 30
+  },
+  "mac_environment": {
+    "git_commit": "8593822c097f899b24b55442cd37f5b235340edb",
+    "git_dirty": false,
+    "upstream_revision": "21af8a041ede95e8e8c9993db85a2dd7c4646e72",
+    "versions": {
+      "mujoco": "4.2.0",
+      "numpy": "2.5.5",
+      "gymnasium": "1.4.0",
+      "griprecover": "0.1.0",
+      "torch": "2.16.0",
+      "stable-baselines3": "2.9.2"
+    }
+  },
+  "pod_environment": {
+    "git_commit": "8593822c097f899b24b55442cd37f5b235340edb",
+    "git_dirty": false,
+    "upstream_revision": "21af8a041ede95e8e8c9993db85a2dd7c4646e72",
+    "versions": {
+      "mujoco": "4.2.0",
+      "numpy": "2.5.5",
+      "gymnasium": "1.4.0",
+      "griprecover": "0.1.0",
+      "torch": "2.16.0+cpu",
+      "stable-baselines3": "2.9.2"
+    }
+  },
+  "dataset": {
+    "sha256": "65b89706d1048dcd09d080f79d90481e1287e9a53b35669ffc5f5a053814e592",
+    "transitions": 9800,
+    "train_transitions": 4900,
+    "validation_transitions": 4900,
+    "episodes": [
+      {
+        "episode_id": 0,
+        "task": "hold",
+        "seed": 10000,
+        "controller": "fixed",
+        "is_train": true,
+        "reset_valid": true,
+        "steps": 150,
+        "is_success": true
+      },
+      {
+        "episode_id": 1,
+        "task": "hold",
+        "seed": 10001,
+        "controller": "ppo",
+        "is_train": true,
+        "reset_valid": true,
+        "steps": 150,
+        "is_success": true
+      },
+      {
+        "episode_id": 2,
+        "task": "hold",
+        "seed": 10002,
+        "controller": "random",
+        "is_train": true,
+        "reset_valid": true,
+        "steps": 400,
+        "is_success": false
+      },
+      {
+        "episode_id": 3,
+        "task": "hold",
+        "seed": 11000,
+        "controller": "fixed",
+        "is_train": false,
+        "reset_valid": true,
+        "steps": 150,
+        "is_success": true
+      },
+      {
+        "episode_id": 4,
+        "task": "hold",
+        "seed": 11001,
+        "controller": "ppo",
+        "is_train": false,
+        "reset_valid": true,
+        "steps": 150,
+        "is_success": true
+      },
+      {
+        "episode_id": 5,
+        "task": "hold",
+        "seed": 11002,
+        "controller": "random",
+        "is_train": false,
+        "reset_valid": true,
+        "steps": 400,
+        "is_success": false
+      },
+      {
+        "episode_id": 6,
+        "task": "reorient",
+        "seed": 10000,
+        "controller": "fixed",
+        "is_train": true,
+        "reset_valid": true,
+        "steps": 400,
+        "is_success": false
+      },
+      {
+        "episode_id": 7,
+        "task": "reorient",
+        "seed": 10001,
+        "controller": "ppo",
+        "is_train": true,
+        "reset_valid": true,
+        "steps": 400,
+        "is_success": false
+      },
+      {
+        "episode_id": 8,
+        "task": "reorient",
+        "seed": 10002,
+        "controller": "random",
+        "is_train": true,
+        "reset_valid": true,
+        "steps": 400,
+        "is_success": false
+      },
+      {
+        "episode_id": 9,
+        "task": "reorient",
+        "seed": 11000,
+        "controller": "fixed",
+        "is_train": false,
+        "reset_valid": true,
+        "steps": 400,
+        "is_success": false
+      },
+      {
+        "episode_id": 10,
+        "task": "reorient",
+        "seed": 11001,
+        "controller": "ppo",
+        "is_train": false,
+        "reset_valid": true,
+        "steps": 400,
+        "is_success": false
+      },
+      {
+        "episode_id": 11,
+        "task": "reorient",
+        "seed": 11002,
+        "controller": "random",
+        "is_train": false,
+        "reset_valid": true,
+        "steps": 400,
+        "is_success": false
+      },
+      {
+        "episode_id": 12,
+        "task": "rotate",
+        "seed": 10000,
+        "controller": "fixed",
+        "is_train": true,
+        "reset_valid": true,
+        "steps": 1000,
+        "is_success": false
+      },
+      {
+        "episode_id": 13,
+        "task": "rotate",
+        "seed": 10001,
+        "controller": "ppo",
+        "is_train": true,
+        "reset_valid": true,
+        "steps": 1000,
+        "is_success": false
+      },
+      {
+        "episode_id": 14,
+        "task": "rotate",
+        "seed": 10002,
+        "controller": "random",
+        "is_train": true,
+        "reset_valid": true,
+        "steps": 1000,
+        "is_success": false
+      },
+      {
+        "episode_id": 15,
+        "task": "rotate",
+        "seed": 11000,
+        "controller": "fixed",
+        "is_train": false,
+        "reset_valid": true,
+        "steps": 1000,
+        "is_success": false
+      },
+      {
+        "episode_id": 16,
+        "task": "rotate",
+        "seed": 11001,
+        "controller": "ppo",
+        "is_train": false,
+        "reset_valid": true,
+        "steps": 1000,
+        "is_success": false
+      },
+      {
+        "episode_id": 17,
+        "task": "rotate",
+        "seed": 11002,
+        "controller": "random",
+        "is_train": false,
+        "reset_valid": true,
+        "steps": 1000,
+        "is_success": false
+      }
+    ]
+  },
+  "world_model": {
+    "complete": true,
+    "metadata": {
+      "git_commit": "8593822c097f899b24b55442cd37f5b235340edb",
+      "git_dirty": false,
+      "upstream_revision": "21af8a041ede95e8e8c9993db85a2dd7c4646e72",
+      "versions": {
+        "mujoco": "4.2.0",
+        "numpy": "2.5.5",
+        "gymnasium": "1.4.0",
+        "griprecover": "0.1.0",
+        "torch": "2.16.0+cpu",
+        "stable-baselines3": "2.9.2"
+      }
+    },
+    "dataset_sha256": "65b89706d1048dcd09d080f79d90481e1287e9a53b35669ffc5f5a053814e592",
+    "seed": 17,
+    "epochs": 30,
+    "train_transitions": 4900,
+    "validation_transitions": 4900,
+    "train_episode_ids": [
+      0,
+      1,
+      2,
+      6,
+      7,
+      8,
+      12,
+      13,
+      14
+    ],
+    "validation_episode_ids": [
+      3,
+      4,
+      5,
+      9,
+      10,
+      11,
+      15,
+      16,
+      17
+    ],
+    "history": [
+      {
+        "epoch": 1,
+        "train_mse": 0.9208153754472732,
+        "validation_mse": 0.8545985817909241
+      },
+      {
+        "epoch": 2,
+        "train_mse": 0.8056849479675293,
+        "validation_mse": 0.773561418056488
+      },
+      {
+        "epoch": 3,
+        "train_mse": 0.6641773879528046,
+        "validation_mse": 0.6957540512084961
+      },
+      {
+        "epoch": 4,
+        "train_mse": 0.564545726776123,
+        "validation_mse": 0.6497083306312561
+      },
+      {
+        "epoch": 5,
+        "train_mse": 0.4935313627123833,
+        "validation_mse": 0.5953688025474548
+      },
+      {
+        "epoch": 6,
+        "train_mse": 0.43362298607826233,
+        "validation_mse": 0.5710873007774353
+      },
+      {
+        "epoch": 7,
+        "train_mse": 0.38757782280445097,
+        "validation_mse": 0.5392512083053589
+      },
+      {
+        "epoch": 8,
+        "train_mse": 0.3534058354794979,
+        "validation_mse": 0.5195428729057312
+      },
+      {
+        "epoch": 9,
+        "train_mse": 0.3279165789484978,
+        "validation_mse": 0.5047357678413391
+      },
+      {
+        "epoch": 10,
+        "train_mse": 0.30725716054439545,
+        "validation_mse": 0.4930347502231598
+      },
+      {
+        "epoch": 11,
+        "train_mse": 0.28893573582172394,
+        "validation_mse": 0.49208611249923706
+      },
+      {
+        "epoch": 12,
+        "train_mse": 0.2744670681655407,
+        "validation_mse": 0.482504278421402
+      },
+      {
+        "epoch": 13,
+        "train_mse": 0.2598874129354954,
+        "validation_mse": 0.47463250160217285
+      },
+      {
+        "epoch": 14,
+        "train_mse": 0.24674100428819656,
+        "validation_mse": 0.47177964448928833
+      },
+      {
+        "epoch": 15,
+        "train_mse": 0.234897031635046,
+        "validation_mse": 0.4637790620326996
+      },
+      {
+        "epoch": 16,
+        "train_mse": 0.22381682619452475,
+        "validation_mse": 0.46554893255233765
+      },
+      {
+        "epoch": 17,
+        "train_mse": 0.21492671743035316,
+        "validation_mse": 0.45988157391548157
+      },
+      {
+        "epoch": 18,
+        "train_mse": 0.20671616904437543,
+        "validation_mse": 0.45894095301628113
+      },
+      {
+        "epoch": 19,
+        "train_mse": 0.20077930763363838,
+        "validation_mse": 0.46495720744132996
+      },
+      {
+        "epoch": 20,
+        "train_mse": 0.1938770182430744,
+        "validation_mse": 0.4638006389141083
+      },
+      {
+        "epoch": 21,
+        "train_mse": 0.18754882887005805,
+        "validation_mse": 0.4663654565811157
+      },
+      {
+        "epoch": 22,
+        "train_mse": 0.18074144646525384,
+        "validation_mse": 0.471162885427475
+      },
+      {
+        "epoch": 23,
+        "train_mse": 0.17561972104012966,
+        "validation_mse": 0.4645899832248688
+      },
+      {
+        "epoch": 24,
+        "train_mse": 0.1706007517874241,
+        "validation_mse": 0.47372832894325256
+      },
+      {
+        "epoch": 25,
+        "train_mse": 0.16720220111310483,
+        "validation_mse": 0.4755328297615051
+      },
+      {
+        "epoch": 26,
+        "train_mse": 0.16267469748854638,
+        "validation_mse": 0.4680846035480499
+      },
+      {
+        "epoch": 27,
+        "train_mse": 0.1592349275946617,
+        "validation_mse": 0.47831836342811584
+      },
+      {
+        "epoch": 28,
+        "train_mse": 0.1545119322836399,
+        "validation_mse": 0.4870108366012573
+      },
+      {
+        "epoch": 29,
+        "train_mse": 0.1501968577504158,
+        "validation_mse": 0.4859369099140167
+      },
+      {
+        "epoch": 30,
+        "train_mse": 0.14596722163259984,
+        "validation_mse": 0.4784587025642395
+      }
+    ],
+    "validation_physical_delta_mse": 0.08796785771846771,
+    "zero_delta_physical_mse": 0.132226824760437,
+    "wall_time_s": 0.9959435760974884
+  },
+  "normalized_zero_delta_validation_mse": 0.891449511051178,
+  "pod_comparison": [
+    {
+      "task": "hold",
+      "method": "ppo",
+      "attempted": 3,
+      "successes": 3,
+      "mean_reward": 147.6615497888355,
+      "mean_duration_s": 3.0,
+      "mean_final_error_deg": 5.195549248813084,
+      "mean_net_rotation_deg": null,
+      "ppo_timesteps": 2048,
+      "optimizer_steps": 64,
+      "training_wall_time_s": 9.936886737123132,
+      "episodes": [
+        {
+          "seed": 20000,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "2dad77874a0740810dc3bb49f5982c07b0ac4bafcaef6ffa08b7264ffce4e7b9",
+          "target_angle_rad": null,
+          "is_success": true,
+          "outcome": "success",
+          "terminated": true,
+          "truncated": false,
+          "duration_s": 3.0,
+          "episode_reward": 147.55700587379454,
+          "final_orientation_error_rad": 0.08931947758660796,
+          "net_rotation_rad": null,
+          "stable_duration_s": 3.0,
+          "contact_fingers": 3,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20001,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "b9c4be6844c13b89a3251e477f760f14c3a779228930e5b97cfde51fe33fd6c4",
+          "target_angle_rad": null,
+          "is_success": true,
+          "outcome": "success",
+          "terminated": true,
+          "truncated": false,
+          "duration_s": 3.0,
+          "episode_reward": 147.78449066982463,
+          "final_orientation_error_rad": 0.09438348195780942,
+          "net_rotation_rad": null,
+          "stable_duration_s": 3.0,
+          "contact_fingers": 3,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20002,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "84abfe000f434cfaa2d491ece24f948dc51f59becce04eaec4903054f773d6fd",
+          "target_angle_rad": null,
+          "is_success": true,
+          "outcome": "success",
+          "terminated": true,
+          "truncated": false,
+          "duration_s": 3.0,
+          "episode_reward": 147.64315282288732,
+          "final_orientation_error_rad": 0.08833536297950181,
+          "net_rotation_rad": null,
+          "stable_duration_s": 3.0,
+          "contact_fingers": 3,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "task": "hold",
+      "method": "wm_ppo",
+      "attempted": 3,
+      "successes": 3,
+      "mean_reward": 147.72579539349684,
+      "mean_duration_s": 3.0,
+      "mean_final_error_deg": 5.547506391159132,
+      "mean_net_rotation_deg": null,
+      "ppo_timesteps": 2048,
+      "optimizer_steps": 64,
+      "training_wall_time_s": 10.52431015484035,
+      "episodes": [
+        {
+          "seed": 20000,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "2dad77874a0740810dc3bb49f5982c07b0ac4bafcaef6ffa08b7264ffce4e7b9",
+          "target_angle_rad": null,
+          "is_success": true,
+          "outcome": "success",
+          "terminated": true,
+          "truncated": false,
+          "duration_s": 3.0,
+          "episode_reward": 147.68130012326233,
+          "final_orientation_error_rad": 0.0972327779384973,
+          "net_rotation_rad": null,
+          "stable_duration_s": 3.0,
+          "contact_fingers": 3,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20001,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "b9c4be6844c13b89a3251e477f760f14c3a779228930e5b97cfde51fe33fd6c4",
+          "target_angle_rad": null,
+          "is_success": true,
+          "outcome": "success",
+          "terminated": true,
+          "truncated": false,
+          "duration_s": 3.0,
+          "episode_reward": 147.75944980755293,
+          "final_orientation_error_rad": 0.09766583761814834,
+          "net_rotation_rad": null,
+          "stable_duration_s": 3.0,
+          "contact_fingers": 3,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20002,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "84abfe000f434cfaa2d491ece24f948dc51f59becce04eaec4903054f773d6fd",
+          "target_angle_rad": null,
+          "is_success": true,
+          "outcome": "success",
+          "terminated": true,
+          "truncated": false,
+          "duration_s": 3.0,
+          "episode_reward": 147.73663624967523,
+          "final_orientation_error_rad": 0.09556813984682025,
+          "net_rotation_rad": null,
+          "stable_duration_s": 3.0,
+          "contact_fingers": 3,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "task": "reorient",
+      "method": "ppo",
+      "attempted": 3,
+      "successes": 0,
+      "mean_reward": -131.92460118571466,
+      "mean_duration_s": 8.0,
+      "mean_final_error_deg": 18.113065640922702,
+      "mean_net_rotation_deg": null,
+      "ppo_timesteps": 2048,
+      "optimizer_steps": 64,
+      "training_wall_time_s": 10.049677578732371,
+      "episodes": [
+        {
+          "seed": 20000,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "db408a31fddfb19ea205120df0d928e8da11ac6bfcab193639ca72c1bea4dd63",
+          "target_angle_rad": 0.3816016748324849,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 8.0,
+          "episode_reward": -165.91549013121315,
+          "final_orientation_error_rad": 0.4349701625770443,
+          "net_rotation_rad": null,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 2,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20001,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "6f7160af2b791423f01f3dc4dd9b6bfb59bfd0ffaeefc79dab2afd0f0da710f3",
+          "target_angle_rad": -0.33419598512542076,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 8.0,
+          "episode_reward": -126.3722467927643,
+          "final_orientation_error_rad": 0.2793671718438816,
+          "net_rotation_rad": null,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 2,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20002,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "0b59746bbcd397d8d5c60fa4dbd67fe9a31e4418fc39b79a26ef6bc3e9ae0d5c",
+          "target_angle_rad": -0.2771220714442097,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 8.0,
+          "episode_reward": -103.48606663316653,
+          "final_orientation_error_rad": 0.2340605647709484,
+          "net_rotation_rad": null,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 2,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "task": "reorient",
+      "method": "wm_ppo",
+      "attempted": 3,
+      "successes": 0,
+      "mean_reward": -131.83899937689833,
+      "mean_duration_s": 8.0,
+      "mean_final_error_deg": 18.41098819573299,
+      "mean_net_rotation_deg": null,
+      "ppo_timesteps": 2048,
+      "optimizer_steps": 64,
+      "training_wall_time_s": 10.15219291113317,
+      "episodes": [
+        {
+          "seed": 20000,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "db408a31fddfb19ea205120df0d928e8da11ac6bfcab193639ca72c1bea4dd63",
+          "target_angle_rad": 0.3816016748324849,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 8.0,
+          "episode_reward": -172.59407907325843,
+          "final_orientation_error_rad": 0.46571950923951916,
+          "net_rotation_rad": null,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 3,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20001,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "6f7160af2b791423f01f3dc4dd9b6bfb59bfd0ffaeefc79dab2afd0f0da710f3",
+          "target_angle_rad": -0.33419598512542076,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 8.0,
+          "episode_reward": -124.42448390398965,
+          "final_orientation_error_rad": 0.27524203269748876,
+          "net_rotation_rad": null,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 3,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20002,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "0b59746bbcd397d8d5c60fa4dbd67fe9a31e4418fc39b79a26ef6bc3e9ae0d5c",
+          "target_angle_rad": -0.2771220714442097,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 8.0,
+          "episode_reward": -98.4984351534469,
+          "final_orientation_error_rad": 0.22303554574704473,
+          "net_rotation_rad": null,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 3,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "task": "rotate",
+      "method": "ppo",
+      "attempted": 3,
+      "successes": 0,
+      "mean_reward": -139.92392463656904,
+      "mean_duration_s": 20.0,
+      "mean_final_error_deg": 6.8821757863130975,
+      "mean_net_rotation_deg": -1.3005266109162672,
+      "ppo_timesteps": 2048,
+      "optimizer_steps": 64,
+      "training_wall_time_s": 8.94286784157157,
+      "episodes": [
+        {
+          "seed": 20000,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "2dad77874a0740810dc3bb49f5982c07b0ac4bafcaef6ffa08b7264ffce4e7b9",
+          "target_angle_rad": null,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 20.0,
+          "episode_reward": -137.5144600412395,
+          "final_orientation_error_rad": 0.09770644854383001,
+          "net_rotation_rad": -0.05910736514606185,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 2,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20001,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "b9c4be6844c13b89a3251e477f760f14c3a779228930e5b97cfde51fe33fd6c4",
+          "target_angle_rad": null,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 20.0,
+          "episode_reward": -143.14824724069683,
+          "final_orientation_error_rad": 0.1305220049833429,
+          "net_rotation_rad": 0.09816793530814127,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 2,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20002,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "84abfe000f434cfaa2d491ece24f948dc51f59becce04eaec4903054f773d6fd",
+          "target_angle_rad": null,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 20.0,
+          "episode_reward": -139.10906662777077,
+          "final_orientation_error_rad": 0.13212142798940682,
+          "net_rotation_rad": -0.1071559842729557,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 3,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "task": "rotate",
+      "method": "wm_ppo",
+      "attempted": 3,
+      "successes": 0,
+      "mean_reward": -139.7287497736626,
+      "mean_duration_s": 20.0,
+      "mean_final_error_deg": 6.840312984976728,
+      "mean_net_rotation_deg": -0.2166785680712103,
+      "ppo_timesteps": 2048,
+      "optimizer_steps": 64,
+      "training_wall_time_s": 9.295502707362175,
+      "episodes": [
+        {
+          "seed": 20000,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "2dad77874a0740810dc3bb49f5982c07b0ac4bafcaef6ffa08b7264ffce4e7b9",
+          "target_angle_rad": null,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 20.0,
+          "episode_reward": -137.90207062549894,
+          "final_orientation_error_rad": 0.10241717711545975,
+          "net_rotation_rad": -0.06919109681636382,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 2,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20001,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "b9c4be6844c13b89a3251e477f760f14c3a779228930e5b97cfde51fe33fd6c4",
+          "target_angle_rad": null,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 20.0,
+          "episode_reward": -142.7760234592642,
+          "final_orientation_error_rad": 0.15302680950874414,
+          "net_rotation_rad": 0.1269897773821289,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 2,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20002,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "84abfe000f434cfaa2d491ece24f948dc51f59becce04eaec4903054f773d6fd",
+          "target_angle_rad": null,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 20.0,
+          "episode_reward": -138.5081552362247,
+          "final_orientation_error_rad": 0.10271396374009206,
+          "net_rotation_rad": -0.06914394385981293,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 2,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  ],
+  "mac_baselines": [
+    {
+      "task": "hold",
+      "method": "ppo",
+      "training": {
+        "complete": true,
+        "scope": "phase-one engineering comparison; not a convergence claim",
+        "metadata": {
+          "git_commit": "8593822c097f899b24b55442cd37f5b235340edb",
+          "git_dirty": false,
+          "upstream_revision": "21af8a041ede95e8e8c9993db85a2dd7c4646e72",
+          "versions": {
+            "mujoco": "4.2.0",
+            "numpy": "2.5.5",
+            "gymnasium": "1.4.0",
+            "griprecover": "0.1.0",
+            "torch": "2.16.0",
+            "stable-baselines3": "2.9.2"
+          }
+        },
+        "training_config": {
+          "schema_version": 1,
+          "task_config": "configs/tasks/hold.yaml",
+          "variation": "nominal",
+          "seed": 17,
+          "total_timesteps": 2048,
+          "torch_threads": 1,
+          "normalization": {
+            "norm_obs": true,
+            "norm_reward": false,
+            "clip_obs": 10.0
+          },
+          "ppo": {
+            "n_steps": 256,
+            "batch_size": 64,
+            "n_epochs": 2,
+            "learning_rate": 0.0003,
+            "gamma": 0.99,
+            "gae_lambda": 0.95,
+            "clip_range": 0.2,
+            "ent_coef": 0.0,
+            "vf_coef": 0.5,
+            "max_grad_norm": 0.5,
+            "policy_kwargs": {
+              "net_arch": [
+                64,
+                64
+              ],
+              "log_std_init": -2.120263536200091
+            }
+          },
+          "task": "hold",
+          "actor_initialization": "grasp",
+          "scope": "phase-one engineering comparison; not a convergence claim"
+        },
+        "requested_additional_timesteps": 2048,
+        "resume_from": null,
+        "previous_timesteps": 0,
+        "num_timesteps": 2048,
+        "previous_sb3_update_counter": 0,
+        "sb3_update_counter": 16,
+        "previous_optimizer_steps": 0,
+        "optimizer_steps": 64,
+        "changed_parameter_tensors": 13,
+        "action_clipped_fraction": 0.0,
+        "min_training_orientation_error_rad": 0.002580130382604698,
+        "max_training_stable_duration_s": 0.14,
+        "mujoco_warning_counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "final_train_metrics": {
+          "train/learning_rate": 0.0003,
+          "train/entropy_loss": 14.04653549194336,
+          "train/policy_gradient_loss": -0.031479571596719325,
+          "train/value_loss": 1.1390810310840607,
+          "train/approx_kl": 0.012974737212061882,
+          "train/clip_fraction": 0.078125,
+          "train/loss": 0.5303628444671631,
+          "train/explained_variance": 0.1635805368423462,
+          "train/std": 0.11987356841564178,
+          "train/n_updates": 16.0,
+          "train/clip_range": 0.2
+        },
+        "wall_time_s": 4.909192374907434,
+        "development_evaluations": []
+      },
+      "training_completed_episodes": 5,
+      "evaluation": {
+        "metadata": {
+          "git_commit": "8593822c097f899b24b55442cd37f5b235340edb",
+          "git_dirty": false,
+          "upstream_revision": "21af8a041ede95e8e8c9993db85a2dd7c4646e72",
+          "versions": {
+            "mujoco": "4.2.0",
+            "numpy": "2.5.5",
+            "gymnasium": "1.4.0",
+            "griprecover": "0.1.0",
+            "torch": "2.16.0",
+            "stable-baselines3": "2.9.2"
+          }
+        },
+        "episodes": [
+          {
+            "seed": 20000,
+            "controller": "fixed",
+            "reset_valid": true,
+            "initial_state_fingerprint": "c87b834e1ee1a58e40c20b936b5704dc00ae238b490d585293a4e61efcea2b63",
+            "target_angle_rad": null,
+            "is_success": true,
+            "outcome": "success",
+            "terminated": true,
+            "truncated": false,
+            "duration_s": 3.0,
+            "episode_reward": 148.05389784916346,
+            "final_orientation_error_rad": 0.08912656143074302,
+            "net_rotation_rad": null,
+            "stable_duration_s": 3.0,
+            "contact_fingers": 2,
+            "mujoco_warning_counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "seed": 20000,
+            "controller": "ppo",
+            "reset_valid": true,
+            "initial_state_fingerprint": "c87b834e1ee1a58e40c20b936b5704dc00ae238b490d585293a4e61efcea2b63",
+            "target_angle_rad": null,
+            "is_success": true,
+            "outcome": "success",
+            "terminated": true,
+            "truncated": false,
+            "duration_s": 3.08,
+            "episode_reward": 150.41669684977902,
+            "final_orientation_error_rad": 0.09127680001085718,
+            "net_rotation_rad": null,
+            "stable_duration_s": 3.0,
+            "contact_fingers": 3,
+            "mujoco_warning_counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "seed": 20001,
+            "controller": "fixed",
+            "reset_valid": true,
+            "initial_state_fingerprint": "3a1fa811a32a2e635ba6b2ed30dc156491177346c1d49605e16668b9a3954e53",
+            "target_angle_rad": null,
+            "is_success": true,
+            "outcome": "success",
+            "terminated": true,
+            "truncated": false,
+            "duration_s": 3.0,
+            "episode_reward": 147.9692929081493,
+            "final_orientation_error_rad": 0.09528152834530128,
+            "net_rotation_rad": null,
+            "stable_duration_s": 3.0,
+            "contact_fingers": 2,
+            "mujoco_warning_counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "seed": 20001,
+            "controller": "ppo",
+            "reset_valid": true,
+            "initial_state_fingerprint": "3a1fa811a32a2e635ba6b2ed30dc156491177346c1d49605e16668b9a3954e53",
+            "target_angle_rad": null,
+            "is_success": true,
+            "outcome": "success",
+            "terminated": true,
+            "truncated": false,
+            "duration_s": 3.0,
+            "episode_reward": 147.72940417287336,
+            "final_orientation_error_rad": 0.09574339692386324,
+            "net_rotation_rad": null,
+            "stable_duration_s": 3.0,
+            "contact_fingers": 3,
+            "mujoco_warning_counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "seed": 20002,
+            "controller": "fixed",
+            "reset_valid": true,
+            "initial_state_fingerprint": "ee7c1a39c1def002338f9633afe84d97465a10bab0be4a12e44e51953318b65d",
+            "target_angle_rad": null,
+            "is_success": true,
+            "outcome": "success",
+            "terminated": true,
+            "truncated": false,
+            "duration_s": 3.0,
+            "episode_reward": 148.05973501436162,
+            "final_orientation_error_rad": 0.09007924190991934,
+            "net_rotation_rad": null,
+            "stable_duration_s": 3.0,
+            "contact_fingers": 2,
+            "mujoco_warning_counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "seed": 20002,
+            "controller": "ppo",
+            "reset_valid": true,
+            "initial_state_fingerprint": "ee7c1a39c1def002338f9633afe84d97465a10bab0be4a12e44e51953318b65d",
+            "target_angle_rad": null,
+            "is_success": true,
+            "outcome": "success",
+            "terminated": true,
+            "truncated": false,
+            "duration_s": 3.0,
+            "episode_reward": 147.59403073266063,
+            "final_orientation_error_rad": 0.09060353561834061,
+            "net_rotation_rad": null,
+            "stable_duration_s": 3.0,
+            "contact_fingers": 3,
+            "mujoco_warning_counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "summary": [
+          {
+            "controller": "fixed",
+            "attempted": 3,
+            "initialized": 3,
+            "successes": 3
+          },
+          {
+            "controller": "ppo",
+            "attempted": 3,
+            "initialized": 3,
+            "successes": 3
+          }
+        ]
+      }
+    },
+    {
+      "task": "reorient",
+      "method": "ppo",
+      "training": {
+        "complete": true,
+        "scope": "phase-one engineering comparison; not a convergence claim",
+        "metadata": {
+          "git_commit": "8593822c097f899b24b55442cd37f5b235340edb",
+          "git_dirty": false,
+          "upstream_revision": "21af8a041ede95e8e8c9993db85a2dd7c4646e72",
+          "versions": {
+            "mujoco": "4.2.0",
+            "numpy": "2.5.5",
+            "gymnasium": "1.4.0",
+            "griprecover": "0.1.0",
+            "torch": "2.16.0",
+            "stable-baselines3": "2.9.2"
+          }
+        },
+        "training_config": {
+          "schema_version": 1,
+          "task_config": "configs/tasks/reorient.yaml",
+          "variation": "nominal",
+          "seed": 17,
+          "total_timesteps": 2048,
+          "torch_threads": 1,
+          "normalization": {
+            "norm_obs": true,
+            "norm_reward": false,
+            "clip_obs": 10.0
+          },
+          "ppo": {
+            "n_steps": 256,
+            "batch_size": 64,
+            "n_epochs": 2,
+            "learning_rate": 0.0003,
+            "gamma": 0.99,
+            "gae_lambda": 0.95,
+            "clip_range": 0.2,
+            "ent_coef": 0.0,
+            "vf_coef": 0.5,
+            "max_grad_norm": 0.5,
+            "policy_kwargs": {
+              "net_arch": [
+                64,
+                64
+              ],
+              "log_std_init": -2.120263536200091
+            }
+          },
+          "task": "reorient",
+          "actor_initialization": "grasp",
+          "scope": "phase-one engineering comparison; not a convergence claim"
+        },
+        "requested_additional_timesteps": 2048,
+        "resume_from": null,
+        "previous_timesteps": 0,
+        "num_timesteps": 2048,
+        "previous_sb3_update_counter": 0,
+        "sb3_update_counter": 16,
+        "previous_optimizer_steps": 0,
+        "optimizer_steps": 64,
+        "changed_parameter_tensors": 13,
+        "action_clipped_fraction": 0.0,
+        "min_training_orientation_error_rad": 0.14261382113043536,
+        "max_training_stable_duration_s": 0.0,
+        "mujoco_warning_counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "final_train_metrics": {
+          "train/learning_rate": 0.0003,
+          "train/entropy_loss": 14.045904636383057,
+          "train/policy_gradient_loss": -0.03191109374165535,
+          "train/value_loss": 12.681511282920837,
+          "train/approx_kl": 0.0175870843231678,
+          "train/clip_fraction": 0.10546875,
+          "train/loss": 5.515496730804443,
+          "train/explained_variance": -2.5231735706329346,
+          "train/std": 0.11986646801233292,
+          "train/n_updates": 16.0,
+          "train/clip_range": 0.2
+        },
+        "wall_time_s": 4.362634874996729,
+        "development_evaluations": []
+      },
+      "training_completed_episodes": 5,
+      "evaluation": {
+        "metadata": {
+          "git_commit": "8593822c097f899b24b55442cd37f5b235340edb",
+          "git_dirty": false,
+          "upstream_revision": "21af8a041ede95e8e8c9993db85a2dd7c4646e72",
+          "versions": {
+            "mujoco": "4.2.0",
+            "numpy": "2.5.5",
+            "gymnasium": "1.4.0",
+            "griprecover": "0.1.0",
+            "torch": "2.16.0",
+            "stable-baselines3": "2.9.2"
+          }
+        },
+        "episodes": [
+          {
+            "seed": 20000,
+            "controller": "fixed",
+            "reset_valid": true,
+            "initial_state_fingerprint": "94e4b96a4088d33de524da95a97aef2231931ad500cd7248f80f0baff084954a",
+            "target_angle_rad": 0.3816016748324849,
+            "is_success": false,
+            "outcome": "time_limit",
+            "terminated": false,
+            "truncated": true,
+            "duration_s": 8.0,
+            "episode_reward": -176.05451421235503,
+            "final_orientation_error_rad": 0.46947352231039563,
+            "net_rotation_rad": null,
+            "stable_duration_s": 0.0,
+            "contact_fingers": 3,
+            "mujoco_warning_counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "seed": 20000,
+            "controller": "ppo",
+            "reset_valid": true,
+            "initial_state_fingerprint": "94e4b96a4088d33de524da95a97aef2231931ad500cd7248f80f0baff084954a",
+            "target_angle_rad": 0.3816016748324849,
+            "is_success": false,
+            "outcome": "time_limit",
+            "terminated": false,
+            "truncated": true,
+            "duration_s": 8.0,
+            "episode_reward": -166.01441879301248,
+            "final_orientation_error_rad": 0.43518262814516107,
+            "net_rotation_rad": null,
+            "stable_duration_s": 0.0,
+            "contact_fingers": 2,
+            "mujoco_warning_counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "seed": 20001,
+            "controller": "fixed",
+            "reset_valid": true,
+            "initial_state_fingerprint": "b3e07d90a055f51178eb058fba2e11d8473cbed26782e37028db446ddf69224e",
+            "target_angle_rad": -0.3341959851254207,
+            "is_success": false,
+            "outcome": "time_limit",
+            "terminated": false,
+            "truncated": true,
+            "duration_s": 8.0,
+            "episode_reward": -119.08063719873482,
+            "final_orientation_error_rad": 0.2715710140494281,
+            "net_rotation_rad": null,
+            "stable_duration_s": 0.0,
+            "contact_fingers": 3,
+            "mujoco_warning_counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "seed": 20001,
+            "controller": "ppo",
+            "reset_valid": true,
+            "initial_state_fingerprint": "b3e07d90a055f51178eb058fba2e11d8473cbed26782e37028db446ddf69224e",
+            "target_angle_rad": -0.3341959851254207,
+            "is_success": false,
+            "outcome": "time_limit",
+            "terminated": false,
+            "truncated": true,
+            "duration_s": 8.0,
+            "episode_reward": -126.32482322039571,
+            "final_orientation_error_rad": 0.28112874281591343,
+            "net_rotation_rad": null,
+            "stable_duration_s": 0.0,
+            "contact_fingers": 2,
+            "mujoco_warning_counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "seed": 20002,
+            "controller": "fixed",
+            "reset_valid": true,
+            "initial_state_fingerprint": "bc86ce8ec36f8ab61eb759b90b06a08e63b1815c1e51e01418e079de43c63dc5",
+            "target_angle_rad": -0.2771220714442097,
+            "is_success": false,
+            "outcome": "time_limit",
+            "terminated": false,
+            "truncated": true,
+            "duration_s": 8.0,
+            "episode_reward": -95.42502655517016,
+            "final_orientation_error_rad": 0.2137715578679425,
+            "net_rotation_rad": null,
+            "stable_duration_s": 0.0,
+            "contact_fingers": 3,
+            "mujoco_warning_counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "seed": 20002,
+            "controller": "ppo",
+            "reset_valid": true,
+            "initial_state_fingerprint": "bc86ce8ec36f8ab61eb759b90b06a08e63b1815c1e51e01418e079de43c63dc5",
+            "target_angle_rad": -0.2771220714442097,
+            "is_success": false,
+            "outcome": "time_limit",
+            "terminated": false,
+            "truncated": true,
+            "duration_s": 8.0,
+            "episode_reward": -103.28585583377567,
+            "final_orientation_error_rad": 0.23273886720494644,
+            "net_rotation_rad": null,
+            "stable_duration_s": 0.0,
+            "contact_fingers": 2,
+            "mujoco_warning_counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "summary": [
+          {
+            "controller": "fixed",
+            "attempted": 3,
+            "initialized": 3,
+            "successes": 0
+          },
+          {
+            "controller": "ppo",
+            "attempted": 3,
+            "initialized": 3,
+            "successes": 0
+          }
+        ]
+      }
+    },
+    {
+      "task": "rotate",
+      "method": "ppo",
+      "training": {
+        "complete": true,
+        "scope": "phase-one engineering comparison; not a convergence claim",
+        "metadata": {
+          "git_commit": "8593822c097f899b24b55442cd37f5b235340edb",
+          "git_dirty": false,
+          "upstream_revision": "21af8a041ede95e8e8c9993db85a2dd7c4646e72",
+          "versions": {
+            "mujoco": "4.2.0",
+            "numpy": "2.5.5",
+            "gymnasium": "1.4.0",
+            "griprecover": "0.1.0",
+            "torch": "2.16.0",
+            "stable-baselines3": "2.9.2"
+          }
+        },
+        "training_config": {
+          "schema_version": 1,
+          "task_config": "configs/tasks/rotate.yaml",
+          "variation": "nominal",
+          "seed": 17,
+          "total_timesteps": 2048,
+          "torch_threads": 1,
+          "normalization": {
+            "norm_obs": true,
+            "norm_reward": false,
+            "clip_obs": 10.0
+          },
+          "ppo": {
+            "n_steps": 256,
+            "batch_size": 64,
+            "n_epochs": 2,
+            "learning_rate": 0.0003,
+            "gamma": 0.99,
+            "gae_lambda": 0.95,
+            "clip_range": 0.2,
+            "ent_coef": 0.0,
+            "vf_coef": 0.5,
+            "max_grad_norm": 0.5,
+            "policy_kwargs": {
+              "net_arch": [
+                64,
+                64
+              ],
+              "log_std_init": -2.120263536200091
+            }
+          },
+          "task": "rotate",
+          "actor_initialization": "grasp",
+          "scope": "phase-one engineering comparison; not a convergence claim"
+        },
+        "requested_additional_timesteps": 2048,
+        "resume_from": null,
+        "previous_timesteps": 0,
+        "num_timesteps": 2048,
+        "previous_sb3_update_counter": 0,
+        "sb3_update_counter": 16,
+        "previous_optimizer_steps": 0,
+        "optimizer_steps": 64,
+        "changed_parameter_tensors": 13,
+        "action_clipped_fraction": 2.44140625e-05,
+        "min_training_orientation_error_rad": 0.0013202655146181024,
+        "max_training_stable_duration_s": 0.02,
+        "mujoco_warning_counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "final_train_metrics": {
+          "train/learning_rate": 0.0003,
+          "train/entropy_loss": 14.01229202747345,
+          "train/policy_gradient_loss": -0.030459675268502906,
+          "train/value_loss": 4.818028032779694,
+          "train/approx_kl": 0.009995652362704277,
+          "train/clip_fraction": 0.0703125,
+          "train/loss": 2.128074884414673,
+          "train/explained_variance": 0.5510932207107544,
+          "train/std": 0.1200719103217125,
+          "train/n_updates": 16.0,
+          "train/clip_range": 0.2
+        },
+        "wall_time_s": 3.744566584005952,
+        "development_evaluations": []
+      },
+      "training_completed_episodes": 2,
+      "evaluation": {
+        "metadata": {
+          "git_commit": "8593822c097f899b24b55442cd37f5b235340edb",
+          "git_dirty": false,
+          "upstream_revision": "21af8a041ede95e8e8c9993db85a2dd7c4646e72",
+          "versions": {
+            "mujoco": "4.2.0",
+            "numpy": "2.5.5",
+            "gymnasium": "1.4.0",
+            "griprecover": "0.1.0",
+            "torch": "2.16.0",
+            "stable-baselines3": "2.9.2"
+          }
+        },
+        "episodes": [
+          {
+            "seed": 20000,
+            "controller": "fixed",
+            "reset_valid": true,
+            "initial_state_fingerprint": "c87b834e1ee1a58e40c20b936b5704dc00ae238b490d585293a4e61efcea2b63",
+            "target_angle_rad": null,
+            "is_success": false,
+            "outcome": "time_limit",
+            "terminated": false,
+            "truncated": true,
+            "duration_s": 20.0,
+            "episode_reward": -138.30831014126667,
+            "final_orientation_error_rad": 0.1306642739536794,
+            "net_rotation_rad": -0.10561875573094914,
+            "stable_duration_s": 0.0,
+            "contact_fingers": 2,
+            "mujoco_warning_counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "seed": 20000,
+            "controller": "ppo",
+            "reset_valid": true,
+            "initial_state_fingerprint": "c87b834e1ee1a58e40c20b936b5704dc00ae238b490d585293a4e61efcea2b63",
+            "target_angle_rad": null,
+            "is_success": false,
+            "outcome": "time_limit",
+            "terminated": false,
+            "truncated": true,
+            "duration_s": 20.0,
+            "episode_reward": -136.53432905363553,
+            "final_orientation_error_rad": 0.09711372216112928,
+            "net_rotation_rad": -0.05857982940410622,
+            "stable_duration_s": 0.0,
+            "contact_fingers": 2,
+            "mujoco_warning_counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "seed": 20001,
+            "controller": "fixed",
+            "reset_valid": true,
+            "initial_state_fingerprint": "3a1fa811a32a2e635ba6b2ed30dc156491177346c1d49605e16668b9a3954e53",
+            "target_angle_rad": null,
+            "is_success": false,
+            "outcome": "time_limit",
+            "terminated": false,
+            "truncated": true,
+            "duration_s": 20.0,
+            "episode_reward": -143.4631820349003,
+            "final_orientation_error_rad": 0.1256556168649312,
+            "net_rotation_rad": 0.09103961790882176,
+            "stable_duration_s": 0.0,
+            "contact_fingers": 3,
+            "mujoco_warning_counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "seed": 20001,
+            "controller": "ppo",
+            "reset_valid": true,
+            "initial_state_fingerprint": "3a1fa811a32a2e635ba6b2ed30dc156491177346c1d49605e16668b9a3954e53",
+            "target_angle_rad": null,
+            "is_success": false,
+            "outcome": "time_limit",
+            "terminated": false,
+            "truncated": true,
+            "duration_s": 20.0,
+            "episode_reward": -143.11731232016604,
+            "final_orientation_error_rad": 0.10611204803207083,
+            "net_rotation_rad": 0.06215100376479343,
+            "stable_duration_s": 0.0,
+            "contact_fingers": 2,
+            "mujoco_warning_counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "seed": 20002,
+            "controller": "fixed",
+            "reset_valid": true,
+            "initial_state_fingerprint": "ee7c1a39c1def002338f9633afe84d97465a10bab0be4a12e44e51953318b65d",
+            "target_angle_rad": null,
+            "is_success": false,
+            "outcome": "time_limit",
+            "terminated": false,
+            "truncated": true,
+            "duration_s": 20.0,
+            "episode_reward": -138.69309199932192,
+            "final_orientation_error_rad": 0.12056648910243198,
+            "net_rotation_rad": -0.09175827202071352,
+            "stable_duration_s": 0.0,
+            "contact_fingers": 3,
+            "mujoco_warning_counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "seed": 20002,
+            "controller": "ppo",
+            "reset_valid": true,
+            "initial_state_fingerprint": "ee7c1a39c1def002338f9633afe84d97465a10bab0be4a12e44e51953318b65d",
+            "target_angle_rad": null,
+            "is_success": false,
+            "outcome": "time_limit",
+            "terminated": false,
+            "truncated": true,
+            "duration_s": 20.0,
+            "episode_reward": -136.8193629381857,
+            "final_orientation_error_rad": 0.0979808729613791,
+            "net_rotation_rad": -0.05976431697429252,
+            "stable_duration_s": 0.0,
+            "contact_fingers": 2,
+            "mujoco_warning_counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "summary": [
+          {
+            "controller": "fixed",
+            "attempted": 3,
+            "initialized": 3,
+            "successes": 0
+          },
+          {
+            "controller": "ppo",
+            "attempted": 3,
+            "initialized": 3,
+            "successes": 0
+          }
+        ]
+      }
+    }
+  ],
+  "returned_model_mac_replay": {
+    "hold": {
+      "complete": true,
+      "metadata": {
+        "git_commit": "8593822c097f899b24b55442cd37f5b235340edb",
+        "git_dirty": false,
+        "upstream_revision": "21af8a041ede95e8e8c9993db85a2dd7c4646e72",
+        "versions": {
+          "mujoco": "4.2.0",
+          "numpy": "2.5.5",
+          "gymnasium": "1.4.0",
+          "griprecover": "0.1.0",
+          "torch": "2.16.0",
+          "stable-baselines3": "2.9.2"
+        }
+      },
+      "summary": [
+        {
+          "controller": "fixed",
+          "attempted": 3,
+          "initialized": 3,
+          "successes": 3
+        },
+        {
+          "controller": "ppo",
+          "attempted": 3,
+          "initialized": 3,
+          "successes": 3
+        }
+      ],
+      "episodes": [
+        {
+          "seed": 20000,
+          "controller": "fixed",
+          "reset_valid": true,
+          "initial_state_fingerprint": "c87b834e1ee1a58e40c20b936b5704dc00ae238b490d585293a4e61efcea2b63",
+          "target_angle_rad": null,
+          "is_success": true,
+          "outcome": "success",
+          "terminated": true,
+          "truncated": false,
+          "duration_s": 3.0,
+          "episode_reward": 148.05389784916346,
+          "final_orientation_error_rad": 0.08912656143074302,
+          "net_rotation_rad": null,
+          "stable_duration_s": 3.0,
+          "contact_fingers": 2,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20000,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "c87b834e1ee1a58e40c20b936b5704dc00ae238b490d585293a4e61efcea2b63",
+          "target_angle_rad": null,
+          "is_success": true,
+          "outcome": "success",
+          "terminated": true,
+          "truncated": false,
+          "duration_s": 3.0,
+          "episode_reward": 147.6813001191812,
+          "final_orientation_error_rad": 0.09723277768806154,
+          "net_rotation_rad": null,
+          "stable_duration_s": 3.0,
+          "contact_fingers": 3,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20001,
+          "controller": "fixed",
+          "reset_valid": true,
+          "initial_state_fingerprint": "3a1fa811a32a2e635ba6b2ed30dc156491177346c1d49605e16668b9a3954e53",
+          "target_angle_rad": null,
+          "is_success": true,
+          "outcome": "success",
+          "terminated": true,
+          "truncated": false,
+          "duration_s": 3.0,
+          "episode_reward": 147.9692929081493,
+          "final_orientation_error_rad": 0.09528152834530128,
+          "net_rotation_rad": null,
+          "stable_duration_s": 3.0,
+          "contact_fingers": 2,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20001,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "3a1fa811a32a2e635ba6b2ed30dc156491177346c1d49605e16668b9a3954e53",
+          "target_angle_rad": null,
+          "is_success": true,
+          "outcome": "success",
+          "terminated": true,
+          "truncated": false,
+          "duration_s": 3.0,
+          "episode_reward": 147.75944980137888,
+          "final_orientation_error_rad": 0.09766583779983791,
+          "net_rotation_rad": null,
+          "stable_duration_s": 3.0,
+          "contact_fingers": 3,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20002,
+          "controller": "fixed",
+          "reset_valid": true,
+          "initial_state_fingerprint": "ee7c1a39c1def002338f9633afe84d97465a10bab0be4a12e44e51953318b65d",
+          "target_angle_rad": null,
+          "is_success": true,
+          "outcome": "success",
+          "terminated": true,
+          "truncated": false,
+          "duration_s": 3.0,
+          "episode_reward": 148.05973501436162,
+          "final_orientation_error_rad": 0.09007924190991934,
+          "net_rotation_rad": null,
+          "stable_duration_s": 3.0,
+          "contact_fingers": 2,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20002,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "ee7c1a39c1def002338f9633afe84d97465a10bab0be4a12e44e51953318b65d",
+          "target_angle_rad": null,
+          "is_success": true,
+          "outcome": "success",
+          "terminated": true,
+          "truncated": false,
+          "duration_s": 3.0,
+          "episode_reward": 147.7366362378518,
+          "final_orientation_error_rad": 0.09556814014222496,
+          "net_rotation_rad": null,
+          "stable_duration_s": 3.0,
+          "contact_fingers": 3,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "reorient": {
+      "complete": true,
+      "metadata": {
+        "git_commit": "8593822c097f899b24b55442cd37f5b235340edb",
+        "git_dirty": false,
+        "upstream_revision": "21af8a041ede95e8e8c9993db85a2dd7c4646e72",
+        "versions": {
+          "mujoco": "4.2.0",
+          "numpy": "2.5.5",
+          "gymnasium": "1.4.0",
+          "griprecover": "0.1.0",
+          "torch": "2.16.0",
+          "stable-baselines3": "2.9.2"
+        }
+      },
+      "summary": [
+        {
+          "controller": "fixed",
+          "attempted": 3,
+          "initialized": 3,
+          "successes": 0
+        },
+        {
+          "controller": "ppo",
+          "attempted": 3,
+          "initialized": 3,
+          "successes": 0
+        }
+      ],
+      "episodes": [
+        {
+          "seed": 20000,
+          "controller": "fixed",
+          "reset_valid": true,
+          "initial_state_fingerprint": "94e4b96a4088d33de524da95a97aef2231931ad500cd7248f80f0baff084954a",
+          "target_angle_rad": 0.3816016748324849,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 8.0,
+          "episode_reward": -176.05451421235503,
+          "final_orientation_error_rad": 0.46947352231039563,
+          "net_rotation_rad": null,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 3,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20000,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "94e4b96a4088d33de524da95a97aef2231931ad500cd7248f80f0baff084954a",
+          "target_angle_rad": 0.3816016748324849,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 8.0,
+          "episode_reward": -172.59408140007258,
+          "final_orientation_error_rad": 0.46571950440738696,
+          "net_rotation_rad": null,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 3,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20001,
+          "controller": "fixed",
+          "reset_valid": true,
+          "initial_state_fingerprint": "b3e07d90a055f51178eb058fba2e11d8473cbed26782e37028db446ddf69224e",
+          "target_angle_rad": -0.3341959851254207,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 8.0,
+          "episode_reward": -119.08063719873482,
+          "final_orientation_error_rad": 0.2715710140494281,
+          "net_rotation_rad": null,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 3,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20001,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "b3e07d90a055f51178eb058fba2e11d8473cbed26782e37028db446ddf69224e",
+          "target_angle_rad": -0.3341959851254207,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 8.0,
+          "episode_reward": -124.4244838638106,
+          "final_orientation_error_rad": 0.2752420327054326,
+          "net_rotation_rad": null,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 3,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20002,
+          "controller": "fixed",
+          "reset_valid": true,
+          "initial_state_fingerprint": "bc86ce8ec36f8ab61eb759b90b06a08e63b1815c1e51e01418e079de43c63dc5",
+          "target_angle_rad": -0.2771220714442097,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 8.0,
+          "episode_reward": -95.42502655517016,
+          "final_orientation_error_rad": 0.2137715578679425,
+          "net_rotation_rad": null,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 3,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20002,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "bc86ce8ec36f8ab61eb759b90b06a08e63b1815c1e51e01418e079de43c63dc5",
+          "target_angle_rad": -0.2771220714442097,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 8.0,
+          "episode_reward": -98.49840345317693,
+          "final_orientation_error_rad": 0.22303535733475424,
+          "net_rotation_rad": null,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 3,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "rotate": {
+      "complete": true,
+      "metadata": {
+        "git_commit": "8593822c097f899b24b55442cd37f5b235340edb",
+        "git_dirty": false,
+        "upstream_revision": "21af8a041ede95e8e8c9993db85a2dd7c4646e72",
+        "versions": {
+          "mujoco": "4.2.0",
+          "numpy": "2.5.5",
+          "gymnasium": "1.4.0",
+          "griprecover": "0.1.0",
+          "torch": "2.16.0",
+          "stable-baselines3": "2.9.2"
+        }
+      },
+      "summary": [
+        {
+          "controller": "fixed",
+          "attempted": 3,
+          "initialized": 3,
+          "successes": 0
+        },
+        {
+          "controller": "ppo",
+          "attempted": 3,
+          "initialized": 3,
+          "successes": 0
+        }
+      ],
+      "episodes": [
+        {
+          "seed": 20000,
+          "controller": "fixed",
+          "reset_valid": true,
+          "initial_state_fingerprint": "c87b834e1ee1a58e40c20b936b5704dc00ae238b490d585293a4e61efcea2b63",
+          "target_angle_rad": null,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 20.0,
+          "episode_reward": -138.30831014126667,
+          "final_orientation_error_rad": 0.1306642739536794,
+          "net_rotation_rad": -0.10561875573094914,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 2,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20000,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "c87b834e1ee1a58e40c20b936b5704dc00ae238b490d585293a4e61efcea2b63",
+          "target_angle_rad": null,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 20.0,
+          "episode_reward": -137.90207301285696,
+          "final_orientation_error_rad": 0.10241718682006046,
+          "net_rotation_rad": -0.06919111953486246,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 2,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20001,
+          "controller": "fixed",
+          "reset_valid": true,
+          "initial_state_fingerprint": "3a1fa811a32a2e635ba6b2ed30dc156491177346c1d49605e16668b9a3954e53",
+          "target_angle_rad": null,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 20.0,
+          "episode_reward": -143.4631820349003,
+          "final_orientation_error_rad": 0.1256556168649312,
+          "net_rotation_rad": 0.09103961790882176,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 3,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20001,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "3a1fa811a32a2e635ba6b2ed30dc156491177346c1d49605e16668b9a3954e53",
+          "target_angle_rad": null,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 20.0,
+          "episode_reward": -142.7756084320037,
+          "final_orientation_error_rad": 0.15302584082397402,
+          "net_rotation_rad": 0.12698858256125822,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 2,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20002,
+          "controller": "fixed",
+          "reset_valid": true,
+          "initial_state_fingerprint": "ee7c1a39c1def002338f9633afe84d97465a10bab0be4a12e44e51953318b65d",
+          "target_angle_rad": null,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 20.0,
+          "episode_reward": -138.69309199932192,
+          "final_orientation_error_rad": 0.12056648910243198,
+          "net_rotation_rad": -0.09175827202071352,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 3,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "seed": 20002,
+          "controller": "ppo",
+          "reset_valid": true,
+          "initial_state_fingerprint": "ee7c1a39c1def002338f9633afe84d97465a10bab0be4a12e44e51953318b65d",
+          "target_angle_rad": null,
+          "is_success": false,
+          "outcome": "time_limit",
+          "terminated": false,
+          "truncated": true,
+          "duration_s": 20.0,
+          "episode_reward": -138.5078771048727,
+          "final_orientation_error_rad": 0.10271406338009921,
+          "net_rotation_rad": -0.06914407386434318,
+          "stable_duration_s": 0.0,
+          "contact_fingers": 2,
+          "mujoco_warning_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  "checks": {
+    "matched_source_commit": true,
+    "clean_experiment_sources": true,
+    "matched_pod_initializations": true,
+    "matched_online_ppo_budgets": true,
+    "mac_tests_passed": 71,
+    "pod_tests_passed": 71,
+    "all_three_returned_models_replayed": true
+  }
+}

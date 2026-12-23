@@ -30,6 +30,8 @@
 
 用户最新调整的执行优先级为 [阶段一：跑通完整实验流程](docs/phase-one.md)：本机先跑通 Hold/Reorient/Rotate 的 PPO，再在 Pod 跑通数据、普通 MLP 世界模型、预测特征辅助 PPO 和同平台对比，最后回 Mac 回放。阶段一允许单种子、小预算的工程串联，不以已有任务高成功率作为实现下一个任务或世界模型原型的门槛；保留必要的功能正确性和真实结果。下面的 P0–P7 是研究里程碑，完整策略验收、多种子、消融和泛化在阶段二补齐；阶段一流程通过不代表这些研究里程碑达标。预测特征辅助 PPO 仍须标为诊断组，不称为严格模型式 RL。
 
+阶段一现已实际执行完成，报告见 `docs/reports/phase-one-comparison.md`，原始产物在两端 `outputs/phase_one_*`。实验代码为 `8593822`，Mac 与 Pod 同一干净提交；Pod 项目位于 `/workspace/GripRecover`，uv/Python 在项目 `.tools/`，依赖在 `.venv/`，Linux 使用锁定的 CPU PyTorch。三个任务均跑通 PPO，世界模型与辅助组均实际训练并回传 Mac 回放；Pod 上 Hold 两方法均 3/3，Reorient/Rotate 均 0/3，不能据此宣称已学会调姿/旋转或世界模型有效。两端完整测试均为 71 项通过。
+
 | 阶段 | 主要交付物 | 验收门槛 |
 | --- | --- | --- |
 | P0 | Git、uv/Python 项目、本地 MuJoCo 与双端环境报告 | 本地基础环境、无界面步进与 Viewer 验证；服务器准备情况单独记录 |
