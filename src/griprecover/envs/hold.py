@@ -148,6 +148,7 @@ class HoldEnv(gym.Env):
             size=obj["size_m"],
             mass=obj["mass_kg"],
             friction=obj["friction"],
+            priority=obj["contact_material_priority"],
             rgba=obj["rgba"],
             group=2,
             # Interact with both upstream physical collision groups, never visual geoms.

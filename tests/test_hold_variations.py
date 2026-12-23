@@ -82,6 +82,17 @@ def test_randomized_mass_inertia_and_friction_do_not_accumulate():
         np.testing.assert_array_equal(first[key], second[key])
 
 
+def test_low_friction_reaches_actual_contact_constraints():
+    env = HoldEnv()
+    env.reset(seed=0)
+    env.model.geom_friction[env._object_geom, 0] = 0.8
+    mujoco.mj_forward(env.model, env.data)
+    contacts = [c for c in env.data.contact if env._object_geom in c.geom]
+    assert contacts
+    for contact in contacts:
+        assert contact.friction[0] == pytest.approx(0.8)
+
+
 def test_invalid_spawn_is_structured_reset_failure(tmp_path):
     config = yaml.safe_load(DEFAULT_CONFIG.read_text())
     grasp = {
