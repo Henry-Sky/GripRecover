@@ -16,10 +16,14 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--output", type=Path, default=Path("outputs/hold_check.json"))
     parser.add_argument("--check-api", action="store_true")
+    parser.add_argument(
+        "--object", choices=("cube", "cylinder", "sphere"), default="cube"
+    )
+    parser.add_argument("--variation", default="nominal")
     args = parser.parse_args()
     if args.episodes <= 0 or args.seed < 0:
         parser.error("--episodes must be positive and --seed non-negative")
-    env = HoldEnv()
+    env = HoldEnv(object_name=args.object, variation=args.variation)
     if args.check_api:
         from gymnasium.utils.env_checker import check_env
 
@@ -103,6 +107,8 @@ def main() -> None:
             for name in ("mujoco", "numpy", "gymnasium", "griprecover")
         },
         "config": env.config,
+        "object": args.object,
+        "variation": args.variation,
         "control_interface": {
             "schema": "hold-v1",
             "joint_order": list(env.hand.joint_names),

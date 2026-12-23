@@ -14,17 +14,21 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--task", choices=("hand", "hold"), default="hand")
+    parser.add_argument(
+        "--object", choices=("cube", "cylinder", "sphere"), default="cube"
+    )
     args = parser.parse_args()
     if args.task == "hold":
         from griprecover.envs.hold import HoldEnv
 
-        env = HoldEnv()
+        env = HoldEnv(object_name=args.object)
         env.reset(seed=0)
         hand = env.hand
     else:
         hand = WujiHand()
-    output = args.output or Path(
-        "outputs/hold.png" if args.task == "hold" else "outputs/wuji_right.png"
+    filename = "hold.png" if args.object == "cube" else f"hold_{args.object}.png"
+    output = args.output or Path("outputs") / (
+        filename if args.task == "hold" else "wuji_right.png"
     )
     camera = mujoco.MjvCamera()
     camera.lookat[:] = [-0.07, 0, 0.23] if args.task == "hold" else [0, 0.01, 0.25]

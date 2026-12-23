@@ -1,0 +1,9 @@
+schema_version: 1
+objects: [cube, cylinder, sphere]
+controllers: [fixed, open, random]
+variations: [nominal, position, orientation, physics, combined]
+# Pre-registered engineering seeds; the original cube 0-9 remains a regression set.
+seeds: {start: 100, count: 20}
+controller_seed_offset: 100000
+random_action_hold_steps: 10
+output: outputs/hold_baselines.json

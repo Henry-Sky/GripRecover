@@ -4,7 +4,7 @@ GitHub 私有仓库：[Henry-Sky/GripRecover](https://github.com/Henry-Sky/GripR
 
 研究五指 20-DoF 灵巧手在局部接触失稳后，如何利用接触感知世界模型与强化学习恢复稳定并继续原任务。
 
-当前已完成本地 Python 环境、Wuji 右手 20-DoF 控制、立方体接触读取及最小 CPU Hold 环境；38 项测试通过。GPU 后端与训练尚未实现。研究范围和阶段验收见 [项目实施指导](GripRecover_项目实施指导.md)，协作约定见 [AGENTS.md](AGENTS.md)。
+当前已完成本地 Python 环境、Wuji 右手 20-DoF 控制、多物体接触与 CPU Hold 环境；47 项测试通过。GPU 后端与训练尚未实现。研究范围和阶段验收见 [项目实施指导](GripRecover_项目实施指导.md)，协作约定见 [AGENTS.md](AGENTS.md)。
 
 后续方案见 [落地计划（待审查）](docs/implementation-plan.md)，包含硬件建模依据、对齐验收与分阶段交付。
 
@@ -77,3 +77,13 @@ uv run --locked python scripts/check_hold.py --episodes 10
 ```
 
 物体使用自由关节，通过重力与接触获得初始抓取。固定目标控制在 10 个微小初始扰动回合中均满足连续 3 秒保持条件，这是工程验证；尚未训练策略或验证失稳恢复。观察、成功条件与结果见 [Hold 任务说明](docs/hold-task.md)。
+
+## 圆柱、球与控制对照
+
+```bash
+uv run --locked mjpython scripts/preview.py --task hold --object cylinder
+uv run --locked mjpython scripts/preview.py --task hold --object sphere
+uv run --locked python scripts/evaluate_hold.py
+```
+
+已将物体、抓取姿态和初始变化分开配置，并实现固定目标、开手和随机动作的相同初始化对照。定义与统计方式见 [多物体 Hold 说明](docs/hold-objects.md)。

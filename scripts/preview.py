@@ -16,6 +16,10 @@ def main() -> None:
         "--seconds", type=float, default=0, help="0: until window closes"
     )
     parser.add_argument("--task", choices=("hand", "hold"), default="hand")
+    parser.add_argument(
+        "--object", choices=("cube", "cylinder", "sphere"), default="cube"
+    )
+    parser.add_argument("--variation", default="nominal")
     parser.add_argument("--seed", type=int, default=0)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--demo", action="store_true", help="Automatically sweep joints")
@@ -31,12 +35,12 @@ def main() -> None:
     if args.task == "hold":
         from griprecover.envs.hold import HoldEnv
 
-        env = HoldEnv()
+        env = HoldEnv(object_name=args.object, variation=args.variation)
         _, info = env.reset(seed=args.seed)
         hand = env.hand
         static_targets = env.grasp_targets
         print(
-            f"Hold scene ready: {info['contact_fingers']} fingers in contact. G: restore grasp."
+            f"Hold {args.object}/{args.variation}: {info['contact_fingers']} fingers in contact. G: restore grasp."
         )
     else:
         hand = WujiHand()

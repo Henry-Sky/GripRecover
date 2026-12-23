@@ -1,16 +1,20 @@
 # Engineering smoke-test settings, not frozen research benchmark thresholds.
-schema_version: 1
+schema_version: 2
 base_position_m: [0.0, 0.0, 0.2]
 # Local +x is the palm-facing direction; rotate it to world +z.
 base_quaternion_wxyz: [0.7071067811865476, 0.0, -0.7071067811865476, 0.0]
-object:
-  half_size_m: 0.025
-  mass_kg: 0.05
-  friction: [1.0, 0.005, 0.0001]
-  initial_position_palm_m: [0.045, 0.0, 0.08]
-  reset_position_noise_m: 0.0005
-# Free physics throughout reset: ramp from open to these targets, then settle.
-grasp_position_rad: [0.9, 0.45, 0.8, 0.8, 1.0, 0, 1.0, 1.0, 1.0, 0, 1.0, 1.0, 1.0, 0, 1.0, 1.0, 1.0, 0, 1.0, 1.0]
+object_preset: cube
+grasp_profiles:
+  cube: configs/grasps/wuji_cube.yaml
+  cylinder: configs/grasps/wuji_cylinder.yaml
+  sphere: configs/grasps/wuji_sphere.yaml
+# Vary one factor at a time before testing their combination.
+reset_variations:
+  nominal: {position_noise_m: 0.0005, orientation_noise_rad: 0.0, mass_scale: [1.0, 1.0], sliding_friction_scale: [1.0, 1.0]}
+  position: {position_noise_m: 0.002, orientation_noise_rad: 0.0, mass_scale: [1.0, 1.0], sliding_friction_scale: [1.0, 1.0]}
+  orientation: {position_noise_m: 0.0005, orientation_noise_rad: 0.1, mass_scale: [1.0, 1.0], sliding_friction_scale: [1.0, 1.0]}
+  physics: {position_noise_m: 0.0005, orientation_noise_rad: 0.0, mass_scale: [0.8, 1.2], sliding_friction_scale: [0.8, 1.2]}
+  combined: {position_noise_m: 0.002, orientation_noise_rad: 0.1, mass_scale: [0.8, 1.2], sliding_friction_scale: [0.8, 1.2]}
 reset_ramp_s: 0.5
 reset_settle_s: 3.0
 reset_max_initial_penetration_m: 0.001
