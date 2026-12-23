@@ -50,4 +50,8 @@ export UV_PYTHON_BIN_DIR=/workspace/GripRecover/.tools/bin
 
 ## 验证
 
-`tests/test_parallel_guard.py` 覆盖两进程训练的全局预算、保存、优化器续训、单环境回放、坏文件拒绝、吞吐选择，以及 Linux 上停止正确进程组和清理孤儿 worker。Mac 完整回归为 74 passed、2 skipped（Linux 专用清理测试）；较大吞吐与真实队列由服务器实际运行后产生证据。
+实际停止测试位于 `outputs/guardian_stop_smoke/`：后台任务收到 stop 请求后在约 3.2 秒内退出，返回码 -15，记录的子进程已清理。
+
+实际崩溃恢复测试位于 `outputs/guardian_restart_smoke/`：运行期间 SIGKILL 守护进程后，监督器第 2 次启动了新守护，旧子进程不再存活，两个 Hold 方法最终均完成。
+
+`tests/test_parallel_guard.py` 覆盖两进程训练的全局预算、保存、优化器续训、单环境回放、坏文件拒绝、吞吐选择，以及 Linux 上停止正确进程组和清理孤儿 worker。Mac 完整回归为 74 passed、2 skipped（Linux 专用清理测试）；Pod 全量回归 76 passed。`outputs/guardian_smoke/` 的实际 tmux 小队列已完成两个 Hold 方法各 32 步训练、checkpoint 和评价。测试源码为 `db21fe9cdec5d215f223a15cd371b0f4a09c9354`；正式吞吐和训练运行状态以其输出文件为准。
