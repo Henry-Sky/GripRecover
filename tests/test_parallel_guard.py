@@ -64,6 +64,13 @@ def test_parallel_budget_counts_all_environments(tmp_path):
     assert not (tmp_path / "bad").exists()
 
 
+def test_gpu_bundle_cannot_accidentally_spawn_cpu_workers(tmp_path):
+    cfg = {"backend": "mujoco_warp", "num_envs": 512}
+    with pytest.raises(ValueError, match="GPU training entry"):
+        train_ppo(cfg, tmp_path / "bad_gpu")
+    assert not (tmp_path / "bad_gpu").exists()
+
+
 def test_sde_warm_start_preserves_mean_then_trains_and_resumes(tmp_path):
     import torch
     from stable_baselines3 import PPO

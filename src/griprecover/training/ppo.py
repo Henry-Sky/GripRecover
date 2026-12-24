@@ -190,6 +190,8 @@ def train_ppo(
     timesteps: int | None = None,
     resume: Path | None = None,
 ) -> dict:
+    if cfg.get("backend", "mujoco_cpu") != "mujoco_cpu":
+        raise ValueError("GPU checkpoints require the GPU training entry point")
     steps = timesteps if timesteps is not None else cfg["total_timesteps"]
     ppo = cfg["ppo"]
     count = cfg.get("num_envs", 1)

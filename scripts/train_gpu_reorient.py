@@ -69,6 +69,28 @@ def main():
         "backend": "mujoco_warp",
         "gpu_config": cfg,
     }
+    training_config["ppo"] = {
+        **saved["training_config"]["ppo"],
+        **{
+            key: cfg[key]
+            for key in (
+                "n_steps",
+                "batch_size",
+                "n_epochs",
+                "learning_rate",
+                "gamma",
+                "gae_lambda",
+                "clip_range",
+                "ent_coef",
+                "vf_coef",
+                "max_grad_norm",
+                "target_kl",
+                "sde_sample_freq",
+            )
+        },
+    }
+    for key in ("warm_start", "allow_goal_range_transfer", "allow_reward_transfer"):
+        training_config.pop(key, None)
     manifest = {
         "metadata": rl_metadata(),
         "interface": saved["interface"],

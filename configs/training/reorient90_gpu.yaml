@@ -20,11 +20,25 @@ sde_sample_freq: 32
 contacts_per_world: 128
 constraints_per_world: 512
 reset_bank: outputs/reorient90_reset_bank
-source_checkpoint: outputs/reorient90_adaptive_v2/reorient_ppo/attempt_1/checkpoints/step_9437184
+source_checkpoint: outputs/gpu_training_resume_smoke
 target_global_timesteps: 50331648
 checkpoint_every_timesteps: 1048576
-evaluation_seeds: [0, 1000, 1001, 1002]
+evaluation_seeds:
+- 0
+- 1000
+- 1001
+- 1002
 max_wall_s: 43200
 max_gpu_allocated_gib: 24
-validation_report: outputs/gpu_validation_attempt2/validation.json
-final_evaluation_seeds: [21000, 21001, 21002, 21003, 21004, 21005, 21006, 21007, 21008, 21009]
+validation_report: outputs/gpu_validation_final/validation.json
+final_evaluation_seeds:
+- 21000
+- 21001
+- 21002
+- 21003
+- 21004
+- 21005
+- 21006
+- 21007
+- 21008
+- 21009
