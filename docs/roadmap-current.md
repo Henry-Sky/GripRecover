@@ -10,7 +10,7 @@
 
 Reorient 最初三训练种子各 512→640 步，评价均为 0/3。后续两种初始化、各三个种子的单目标开发训练已运行到每模型 16384 步，周期评价未成功；该轮仅作开发记录；阶段一已独立执行三任务单种子对比，参见 [报告](reports/phase-one-comparison.md)。不再追加这组初始化调参作为完整流程的前置条件。
 
-Pod 项目已通过 GitHub clone 至 `/workspace/GripRecover`，项目内 Python 3.12.13、uv、CPU PyTorch 2.16.0 与 MuJoCo 环境已准备，完整71项测试通过。系统 Python/Torch 保持原样；CUDA 作业与 GPU 物理尚未执行。
+Pod 项目已通过 GitHub clone 至 `/workspace/GripRecover`，项目内 Python 3.12.13、uv、CPU PyTorch 2.16.0 与 MuJoCo 环境已准备。后续已新增独立CUDA环境和GPU物理/PPO链路，最新Pod完整回归86项通过；系统 Python/Torch 保持原样。具体迁移与验证见 [GPU迁移记录](gpu-migration.md)。
 
 ## 阶段一实际交付（均已完成）
 
@@ -31,11 +31,11 @@ Reorient 在本次普通/辅助两组均为0/3；Hold 两组均3/3，Rotate 两�
 
 六个 Pod 开发作业已实际完成，报告见 [128 路训练结果](reports/pod-parallel-comparison.md)。实测选择 128 进程，每个任务/方法完成 1,048,576 步，全队列约 28 分钟；Hold 两组均 10/10，Reorient/Rotate 两组均 0/10（全部超时）。完整产物已回 Mac 并逐文件校验，六个模型均通过单种子完整回合的跨端无界面回放。启动、守护与停止命令见 [Pod 并行训练](pod-background.md)。
 
-下一步先诊断可达单目标 Reorient 的探索与稳定保持，补 Rotate 的物理可达性，再决定课程、控制时域与扩大预算；当前结果不支持仅继续相同配置训练就能解决问题，也没有世界模型成功率收益证据。尚未启动新一轮训练。
+上述为历史128路开发结果。用户后续将优先级收敛到90° Reorient，并已开展长训练及自适应幅度奖励调整；Rotate暂缓。当前迁移执行见下节，仍没有世界模型成功率收益证据。
 
 ## 阶段二再开展
 
-最新用户要求优先以 Reorient 的90°目标开展长训练，Rotate 暂缓。独立配置、旧权重热启动、50,331,648步预算及启停命令见 [Reorient 长训练](reorient-long-training.md)。原15–25°设置及结果保留；本轮状态以 Pod `outputs/reorient90_long/status.json` 为准。
+最新用户已授权中断CPU长训练，迁移到GPU仿真与GPU PPO继续90° Reorient。CPU队列 `outputs/reorient90_adaptive_v2` 已停止，完整源checkpoint为9437184；GPU学习/恢复验证已推进至10223616并通过Mac回放。正式配置为512环境、目标50331648全局步，执行队列为 Pod `outputs/reorient90_gpu`，详见 [GPU迁移记录](gpu-migration.md)。这是普通PPO后端迁移，不是世界模型组；3°/1秒成功条件保持不变，有限2048初态库的采样变化单独记录。
 
 提高正常任务成功率、扩展可达目标、正式验证/测试划分与至少三个训练种子、GPU 物理及吞吐、局部接触失稳、扰动增强基线、接触向量/图世界模型、模型辅助规划/想象训练、恢复与任务续接、公平消融、泛化与论文材料。
 

@@ -40,7 +40,7 @@ GPU训练直接使用SB3策略网络及优化器，rollout、归一化和GAE保�
 3. 单独小预算GPU PPO smoke：确认Adam确实更新，权重/归一化/优化器可保存恢复，GPU产物回Mac可完成回合。
 4. 以上通过后才生成验证报告，启动后台守护。报告保存源码文件hash与验证过的批大小，源文件变化后禁止沿用旧报告。
 
-已完成的前置：独立GPU CUDA查询通过；同手模型2环境GPU物理步进通过；Mac完整回归82 passed、3 skipped；奖励、归一化、GAE、一次PPO更新与SB3参考对照通过。其余GPU对照与正式启动以实际 `outputs/gpu_validation`、`outputs/reorient90_gpu` 文件为准，此段说明不代表所有GPU验收已经通过。
+已完成的前置：独立GPU CUDA查询、同手模型GPU物理步进、奖励/归一化/GAE/一次PPO更新与SB3参考对照均通过。Mac完整回归曾为82 passed、3 skipped，后续新增防止CPU入口误续GPU配置的检查；最新Pod完整回归为86 passed，ruff检查与格式检查通过。最终GPU对照和学习/回放证据汇总于 `outputs/gpu_validation_final/validation.json`；长训练进度以 `outputs/reorient90_gpu` 为准。
 
 ## 后台启动与保护
 
@@ -62,4 +62,6 @@ CPU/GPU相同4初态、20控制步对照已通过：最大关节差0.00016445rad
 
 9437184→9961472的GPU学习验证确实改变13个参数张量，Adam步数68665→69945，端到端约3931步/秒；随后GPU恢复至10223616，Adam步数70585。验证所得权重会继续使用，不把它们丢弃后从头重训。GPU产物已回Mac实际完成开发回合，无数值警告；这些是接口与学习链路验证，并非任务成功声明。
 
-正式 GPU 配置以 `source_checkpoint` 指向已验证的最新GPU权重；保留CPU源9437184及每一段迁移来源。最终验证报告需补齐 GPU学习与Mac回放记录，再启动守护。
+正式 GPU 配置以 `source_checkpoint` 指向已验证的最新GPU权重10223616；保留CPU源9437184及每一段迁移来源。最终验证报告已补齐GPU学习、恢复训练与Mac回放记录，并核验源模型哈希。正式队列为 `outputs/reorient90_gpu`，后台会话为 `griprecover-gpu`。
+
+正式启动前，其他作业增加了GPU0负载，最终复测128/512环境纯仿真链路约805/2837步/秒，低于早先空闲时段的1828/6072。先前3931步/秒的PPO端到端速度属于当时实测，不能直接用于当前工期承诺；后续按正式队列 `progress.json` 和 `latest-rollout.json` 更新估计。
