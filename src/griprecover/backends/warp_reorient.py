@@ -40,8 +40,9 @@ class WarpReorientBatch:
         self.task = env.reorient_config
         self.hold = env.config["hold"]
         self.generator = torch.Generator(device=device).manual_seed(config["seed"])
-        self.stream = wp.stream_from_torch(torch.cuda.current_stream(self.device))
         self.wp_device = wp.get_device(device)
+        self.stream = wp.get_stream(self.wp_device)
+        torch.cuda.set_stream(wp.stream_to_torch(self.stream))
         self.tensor = lambda x, dtype=torch.float32: torch.as_tensor(
             x, device=self.device, dtype=dtype
         )
