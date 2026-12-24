@@ -56,6 +56,10 @@ class GPUGuardian(Guardian):
         job_dir = self.directory / "reorient_gpu_ppo"
         job_dir.mkdir(exist_ok=True)
         while len(job["attempts"]) <= self.plan["limits"]["max_retries"]:
+            if self.stop_reason():
+                self.status["state"] = self.stop_reason()
+                self.publish()
+                return
             source = latest_checkpoint(job_dir)
             attempt = job_dir / f"attempt_{len(job['attempts']) + 1}"
             record = {
@@ -82,6 +86,7 @@ class GPUGuardian(Guardian):
                 attempt / "progress.json",
             )
             result = read_json(attempt / "result.json", {})
+            reason = reason or self.stop_reason()
             record.update(
                 returncode=code,
                 reason=reason,
