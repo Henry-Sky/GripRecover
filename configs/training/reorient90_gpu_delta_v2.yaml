@@ -6,7 +6,7 @@ seed: 23
 device: cuda:0
 num_envs: 512
 n_steps: 64
-batch_size: 2048
+batch_size: 8192
 n_epochs: 5
 learning_rate: 0.0003
 gamma: 0.999
@@ -24,7 +24,7 @@ sde_sample_freq: 32
 contacts_per_world: 128
 constraints_per_world: 512
 reset_bank: outputs/reorient90_near_reset_bank
-source_checkpoint: outputs/gpu_delta_v2_smoke
+source_checkpoint: outputs/gpu_delta_v2_adaptive_smoke
 target_global_timesteps: 50331648
 checkpoint_every_timesteps: 1048576
 evaluation_seeds:
