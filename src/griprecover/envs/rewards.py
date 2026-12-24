@@ -15,6 +15,11 @@ def reorient_reward_values(
     dt,
     weights,
     adaptive=None,
+    shaping=None,
+    collision_excess_force=0.0,
+    tilt_rad=0.0,
+    tilt_speed_sq=0.0,
+    grasp_valid=False,
     clip=np.clip,
 ):
     far = 0.0
@@ -49,6 +54,23 @@ def reorient_reward_values(
         "failure": -weights["failure"] * failed,
         "success": weights["success"] * success,
     }
+    if shaping:
+        level = (
+            (error <= np.deg2rad(shaping["near_goal_deg"]))
+            & (tilt_rad <= np.deg2rad(shaping["level_tolerance_deg"]))
+            & (tilt_speed_sq <= shaping["level_speed_tolerance_rad_s"] ** 2)
+            & (grasp_valid == 1)
+            & (failed == 0)
+        )
+        terms.update(
+            interfinger_collision=-shaping["collision_penalty"]
+            * clip(collision_excess_force / shaping["collision_force_scale_n"], 0, 1),
+            tilt=-shaping["tilt_penalty"]
+            * clip((tilt_rad / np.deg2rad(shaping["tilt_scale_deg"])) ** 2, 0, 1),
+            tilt_speed=-shaping["tilt_speed_penalty"]
+            * clip(tilt_speed_sq / shaping["tilt_speed_scale_rad_s"] ** 2, 0, 1),
+            level_near_goal=shaping["level_bonus"] * level,
+        )
     return sum(terms.values()), {"far_weight": far, **terms}
 
 

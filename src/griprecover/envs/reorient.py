@@ -6,7 +6,13 @@ import mujoco
 import numpy as np
 import yaml
 
+from griprecover.contacts.interfinger import interfinger_forces
 from griprecover.envs.hold import HoldEnv
+from griprecover.envs.reorient_shaping import (
+    tilt_cosine,
+    tilt_speed_squared,
+    validate_shaping,
+)
 from griprecover.envs.rewards import reorient_reward
 from griprecover.robots.wuji import ROOT
 
@@ -21,6 +27,7 @@ class ReorientEnv(HoldEnv):
     ) -> None:
         self.reorient_config = yaml.safe_load(Path(config_path).read_text())
         cfg = self.reorient_config
+        validate_shaping(cfg.get("reward_shaping"))
         if cfg["schema_version"] != 1:
             raise ValueError("Unsupported Reorient configuration schema")
         axis = np.asarray(cfg["target"]["axis_palm"], dtype=float)
@@ -72,6 +79,41 @@ class ReorientEnv(HoldEnv):
         progress = self._previous_orientation_error - info["orientation_error_rad"]
         self._previous_orientation_error = info["orientation_error_rad"]
         weights = self.reorient_config["reward"]
+        shaping = self.reorient_config.get("reward_shaping")
+        diagnostics = {}
+        if shaping:
+            up = self.data.xmat[self.palm_body].reshape(3, 3).T @ np.array(
+                [0.0, 0.0, 1.0]
+            )
+            quaternion = obs["state"][43:47].astype(float)
+            quaternion /= np.linalg.norm(quaternion)
+            target_quaternion = self.target_pose[3:]
+            cosine = tilt_cosine(quaternion, target_quaternion, up)
+            pair_forces = interfinger_forces(
+                self.model,
+                self.data,
+                self.contact_reader.geom_regions,
+                self.config["contact_force_threshold_n"],
+            )
+            diagnostics = {
+                "collision_excess_force": float(
+                    np.maximum(
+                        pair_forces - shaping["collision_force_deadband_n"], 0
+                    ).sum()
+                ),
+                "tilt_rad": float(np.arccos(np.clip(cosine, -1, 1))),
+                "tilt_speed_sq": float(
+                    max(0, tilt_speed_squared(obs["state"][50:53], up))
+                ),
+                "grasp_valid": not info["failed"]
+                and info["contact_fingers"]
+                >= self.config["hold"]["required_contact_fingers"],
+            }
+            info["shaping_metrics"] = {
+                **diagnostics,
+                "interfinger_pair_forces_n": pair_forces.tolist(),
+                "interfinger_normal_force_n": float(pair_forces.sum()),
+            }
         reward, terms = reorient_reward(
             progress=progress,
             error=info["orientation_error_rad"],
@@ -85,6 +127,8 @@ class ReorientEnv(HoldEnv):
             dt=self.hand.control_timestep,
             weights=weights,
             adaptive=self.reorient_config.get("adaptive_reward"),
+            shaping=shaping,
+            **diagnostics,
         )
         info.update(
             task="reorient",

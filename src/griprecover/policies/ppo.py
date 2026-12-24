@@ -4,6 +4,7 @@ import hashlib
 import importlib.metadata
 import json
 import shutil
+from copy import deepcopy
 from pathlib import Path
 
 import gymnasium as gym
@@ -15,6 +16,7 @@ from stable_baselines3 import PPO
 from stable_baselines3.common.vec_env import DummyVecEnv, VecNormalize
 
 from griprecover.envs.reorient import ReorientEnv
+from griprecover.envs.reorient_shaping import task_without_rewards
 from griprecover.evaluation.hold import run_metadata
 from griprecover.robots.wuji import DEFAULT_CONFIG, ROOT
 
@@ -145,10 +147,24 @@ def save_bundle(
 
 
 def load_bundle(
-    directory: Path, vector_env, contract: dict, *, training: bool, device="cpu"
+    directory: Path,
+    vector_env,
+    contract: dict,
+    *,
+    training: bool,
+    device="cpu",
+    allow_reward_transfer=False,
 ):
     manifest = json.loads((directory / "manifest.json").read_text())
-    if manifest["schema_version"] != 1 or manifest["interface"] != contract:
+    source_contract = manifest["interface"]
+    if allow_reward_transfer:
+        if not training:
+            raise ValueError("Reward transfer is only allowed for explicit training")
+        source_contract, contract = deepcopy(source_contract), deepcopy(contract)
+        for interface in (source_contract, contract):
+            task = interface["task_config"]["reorient"]
+            interface["task_config"]["reorient"] = task_without_rewards(task)
+    if manifest["schema_version"] != 1 or source_contract != contract:
         raise ValueError("PPO bundle interface does not match the current environment")
     for name in ("model.zip", "vecnormalize.pkl"):
         if file_digest(directory / name) != manifest["files"][name]:

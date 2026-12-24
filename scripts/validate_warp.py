@@ -38,9 +38,13 @@ def main():
                 Path("src/griprecover/backends/warp_reorient.py"),
                 Path("src/griprecover/training/gpu_ppo.py"),
                 Path("src/griprecover/envs/rewards.py"),
+                Path("src/griprecover/envs/reorient.py"),
+                Path("src/griprecover/envs/reorient_shaping.py"),
+                Path("src/griprecover/contacts/interfinger.py"),
+                Path("src/griprecover/policies/ppo.py"),
                 Path("scripts/train_gpu_reorient.py"),
                 Path("scripts/validate_warp.py"),
-                Path("configs/tasks/reorient90.yaml"),
+                Path(cfg["task_config"]),
                 Path("configs/tasks/hold.yaml"),
                 Path("configs/grasps/wuji_cube.yaml"),
                 Path("configs/objects/cube.yaml"),
@@ -109,6 +113,36 @@ def main():
                     and error["orientation_deg"] <= 2
                 )
                 assert error["cpu_fingers"] == error["gpu_fingers"]
+                if "shaping_metrics" in ci:
+                    cm = ci["shaping_metrics"]
+                    np.testing.assert_allclose(
+                        info["interfinger_pair_forces_n"][index].cpu().numpy(),
+                        cm["interfinger_pair_forces_n"],
+                        atol=0.03,
+                        rtol=0.05,
+                    )
+                    error["tilt_rad_difference"] = abs(
+                        float(info["tilt_rad"][index]) - cm["tilt_rad"]
+                    )
+                    error["collision_excess_force_difference_n"] = abs(
+                        float(info["collision_excess_force"][index])
+                        - cm["collision_excess_force"]
+                    )
+                    assert error["tilt_rad_difference"] < 0.002
+                    assert error["reward_difference"] < 0.02
+                    for key in (
+                        "interfinger_collision",
+                        "tilt",
+                        "tilt_speed",
+                        "level_near_goal",
+                    ):
+                        assert (
+                            abs(
+                                float(info["reward_terms"][key][index])
+                                - ci["reward_terms"][key]
+                            )
+                            < 0.005
+                        )
         before = gpu.views["qpos"].clone()
         gpu.reset(
             torch.tensor([False, True, False, False], device=cfg["device"]),

@@ -1,0 +1,61 @@
+"""Backend-independent tilt geometry and bounded shaping configuration."""
+
+import numpy as np
+
+REWARD_FIELDS = ("reward", "adaptive_reward", "reward_shaping")
+
+
+def task_without_rewards(task):
+    return {k: v for k, v in task.items() if k not in REWARD_FIELDS}
+
+
+def validate_shaping(config):
+    if config is None:
+        return
+    if config["version"] != 1:
+        raise ValueError("Unsupported Reorient shaping version")
+    for key in (
+        "collision_force_scale_n",
+        "tilt_scale_deg",
+        "tilt_speed_scale_rad_s",
+        "near_goal_deg",
+        "level_tolerance_deg",
+        "level_speed_tolerance_rad_s",
+    ):
+        if not np.isfinite(config[key]) or config[key] <= 0:
+            raise ValueError(f"Expected positive shaping parameter: {key}")
+    for key in (
+        "collision_force_deadband_n",
+        "collision_penalty",
+        "tilt_penalty",
+        "tilt_speed_penalty",
+        "level_bonus",
+    ):
+        if not np.isfinite(config[key]) or config[key] < 0:
+            raise ValueError(f"Expected nonnegative shaping parameter: {key}")
+
+
+def rotate_components(q, vector, *, inverse=False):
+    """Rotate a vector using wxyz arrays/tensors without backend-specific imports."""
+    w = q[..., 0]
+    sign = -1 if inverse else 1
+    x, y, z = (sign * q[..., i] for i in (1, 2, 3))
+    vx, vy, vz = vector
+    tx, ty, tz = 2 * (y * vz - z * vy), 2 * (z * vx - x * vz), 2 * (x * vy - y * vx)
+    return (
+        vx + w * tx + y * tz - z * ty,
+        vy + w * ty + z * tx - x * tz,
+        vz + w * tz + x * ty - y * tx,
+    )
+
+
+def tilt_cosine(quaternion, target_quaternion, up):
+    """Goal-relative up alignment; pure rotation about world up has zero tilt."""
+    body_up = rotate_components(target_quaternion, up, inverse=True)
+    current_up = rotate_components(quaternion, body_up)
+    return sum(current_up[i] * up[i] for i in range(3))
+
+
+def tilt_speed_squared(angular_velocity, up):
+    vertical = sum(angular_velocity[..., i] * up[i] for i in range(3))
+    return sum(angular_velocity[..., i] ** 2 for i in range(3)) - vertical**2

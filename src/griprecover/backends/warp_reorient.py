@@ -8,9 +8,17 @@ import mujoco_warp as mjw
 import numpy as np
 import torch
 import warp as wp
+import yaml
 
+from griprecover.contacts.interfinger import pair_index
+from griprecover.envs.reorient_shaping import (
+    task_without_rewards,
+    tilt_cosine,
+    tilt_speed_squared,
+)
 from griprecover.envs.rewards import reorient_reward_values
 from griprecover.envs.tasks import make_task
+from griprecover.robots.wuji import ROOT
 
 
 def quaternion_multiply(a, b):
@@ -54,8 +62,15 @@ class WarpReorientBatch:
             != manifest["sha256"]
         ):
             raise ValueError("Reset bank digest differs")
-        if manifest["config"]["task_config"] != config["task_config"]:
-            raise ValueError("Reset bank belongs to another task")
+        bank_task = yaml.safe_load(
+            (ROOT / manifest["config"]["task_config"]).read_text()
+        )
+        if (
+            task_without_rewards(bank_task) != task_without_rewards(self.task)
+            or manifest["config"]["task"] != config["task"]
+            or manifest["config"]["variation"] != config["variation"]
+        ):
+            raise ValueError("Reset bank physics, goals or reset protocol differ")
         loaded = np.load(path / "bank.npz")
         self.bank_manifest = manifest
         self.bank = {
@@ -72,6 +87,9 @@ class WarpReorientBatch:
         )
         self.palm_rotation = self.tensor(env.data.xmat[env.palm_body].reshape(3, 3))
         self.palm_position = self.tensor(env.data.xpos[env.palm_body])
+        self.up = tuple(
+            env.data.xmat[env.palm_body].reshape(3, 3).T @ np.array([0.0, 0.0, 1.0])
+        )
         inverse = env.data.xquat[env.palm_body].copy()
         inverse[1:] *= -1
         self.inverse_palm = self.tensor(inverse).expand(count, -1)
@@ -245,7 +263,7 @@ class WarpReorientBatch:
             & (angular.norm(dim=-1) <= self.hold["angular_speed_tolerance_rad_s"])
             & (fingers >= self.hold["required_contact_fingers"])
         )
-        return torch.cat((state, self.target), -1), {
+        info = {
             "error": error,
             "failed": failed,
             "stable": stable,
@@ -254,6 +272,46 @@ class WarpReorientBatch:
             "angular_speed": angular.norm(dim=-1),
             "position_error": position_error,
         }
+        shaping = self.task.get("reward_shaping")
+        if shaping:
+            r1 = self.regions[geom[:, 0].clamp(0, len(self.regions) - 1)]
+            r2 = self.regions[geom[:, 1].clamp(0, len(self.regions) - 1)]
+            inter = (
+                (self.ids < v["nacon"][0])
+                & (r1 >= 0)
+                & (r1 < 5)
+                & (r2 >= 0)
+                & (r2 < 5)
+                & (r1 != r2)
+                & (self.force_view[:, 0] >= self.threshold)
+            )
+            low, high = torch.minimum(r1, r2), torch.maximum(r1, r2)
+            pair_ids = pair_index(low, high).clamp(0, 9)
+            pair_forces = torch.zeros(self.count * 10, device=self.device)
+            pair_forces.index_add_(
+                0, world * 10 + pair_ids, torch.where(inter, self.force_view[:, 0], 0)
+            )
+            pair_forces = pair_forces.reshape(self.count, 10)
+            unit_quat = quaternion / quaternion.norm(dim=-1, keepdim=True)
+            unit_target = self.target[:, 3:] / self.target[:, 3:].norm(
+                dim=-1, keepdim=True
+            )
+            info.update(
+                collision_excess_force=(
+                    pair_forces - shaping["collision_force_deadband_n"]
+                )
+                .clamp_min(0)
+                .sum(-1),
+                interfinger_pair_forces_n=pair_forces,
+                interfinger_normal_force_n=pair_forces.sum(-1),
+                tilt_rad=torch.acos(
+                    tilt_cosine(unit_quat, unit_target, self.up).clamp(-1, 1)
+                ),
+                tilt_speed_sq=tilt_speed_squared(angular, self.up).clamp_min(0),
+                grasp_valid=(~failed)
+                & (fingers >= self.hold["required_contact_fingers"]),
+            )
+        return torch.cat((state, self.target), -1), info
 
     @torch.no_grad()
     def step(self, actions, *, auto_reset=True):
@@ -273,7 +331,21 @@ class WarpReorientBatch:
         truncated = (~terminated) & (
             self.elapsed >= round(self.hold["max_episode_s"] / self.dt)
         )
-        reward, _ = reorient_reward_values(
+        shaping = self.task.get("reward_shaping")
+        diagnostics = (
+            {
+                name: info[name]
+                for name in (
+                    "collision_excess_force",
+                    "tilt_rad",
+                    "tilt_speed_sq",
+                    "grasp_valid",
+                )
+            }
+            if shaping
+            else {}
+        )
+        reward, terms = reorient_reward_values(
             progress=self.previous_error - info["error"],
             error=info["error"],
             action_change=(executed - self.previous_action).square().mean(-1),
@@ -284,12 +356,15 @@ class WarpReorientBatch:
             dt=self.dt,
             weights=self.task["reward"],
             adaptive=self.task.get("adaptive_reward"),
+            shaping=shaping,
+            **diagnostics,
             clip=torch.clamp,
         )
         self.previous_error.copy_(info["error"])
         self.previous_action.copy_(executed)
         self.episode_returns += reward
         info.update(
+            reward_terms=terms,
             success=success,
             stable_duration_s=self.stable_steps * self.dt,
             episode_return=self.episode_returns.clone(),

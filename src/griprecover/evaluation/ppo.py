@@ -1,6 +1,7 @@
 """Compare frozen deterministic PPO with fixed grasp on matched initializations."""
 
 import json
+import math
 from pathlib import Path
 
 from griprecover.envs.hold import HoldResetError
@@ -65,6 +66,8 @@ def evaluate_ppo(directory: Path, config: dict, output: Path) -> dict:
                     )
                 fingerprint = current
                 trace = []
+                shaping_sums = [0.0, 0.0, 0.0]
+                shaping_steps = 0
                 total_reward = 0.0
                 while True:
                     action = (
@@ -74,6 +77,17 @@ def evaluate_ppo(directory: Path, config: dict, output: Path) -> dict:
                     )
                     observation, reward, terminated, truncated, info = env.step(action)
                     total_reward += reward
+                    if "shaping_metrics" in info:
+                        metrics = info["shaping_metrics"]
+                        for i, value in enumerate(
+                            (
+                                metrics["interfinger_normal_force_n"],
+                                math.degrees(metrics["tilt_rad"]),
+                                math.sqrt(metrics["tilt_speed_sq"]),
+                            )
+                        ):
+                            shaping_sums[i] += value
+                        shaping_steps += 1
                     if seed == config["seeds"][0]:
                         trace.append(
                             {
@@ -116,6 +130,18 @@ def evaluate_ppo(directory: Path, config: dict, output: Path) -> dict:
                 if trace:
                     report["traces"].append(
                         {"seed": seed, "controller": controller, "steps": trace}
+                    )
+                if shaping_steps:
+                    report["episodes"][-1]["shaping_means"] = dict(
+                        zip(
+                            (
+                                "interfinger_normal_force_n",
+                                "tilt_deg",
+                                "tilt_speed_rad_s",
+                            ),
+                            [x / shaping_steps for x in shaping_sums],
+                            strict=True,
+                        )
                     )
                 print(
                     f"seed={seed} {controller}: {report['episodes'][-1]['outcome']}",

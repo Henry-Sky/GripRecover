@@ -1,6 +1,7 @@
 """Continue a portable SB3 policy with MJWarp physics and GPU-resident PPO."""
 
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -54,8 +55,14 @@ def main():
     )
     stub = DummyVecEnv([lambda: PPOObservation(env.reference)])
     source = args.resume or Path(cfg["source_checkpoint"])
+    contract = interface_contract(env.reference)
     model, normalizer, saved = load_bundle(
-        source, stub, interface_contract(env.reference), training=True, device=device
+        source,
+        stub,
+        contract,
+        training=True,
+        device=device,
+        allow_reward_transfer=cfg.get("allow_reward_transfer", False),
     )
     original_steps = model.num_timesteps
     obs_stats = RunningObservation(normalizer, device)
@@ -68,6 +75,9 @@ def main():
         "num_envs": cfg["num_envs"],
         "backend": "mujoco_warp",
         "gpu_config": cfg,
+        "task": cfg["task"],
+        "task_config": cfg["task_config"],
+        "variation": cfg["variation"],
     }
     training_config["ppo"] = {
         **saved["training_config"]["ppo"],
@@ -93,7 +103,7 @@ def main():
         training_config.pop(key, None)
     manifest = {
         "metadata": rl_metadata(),
-        "interface": saved["interface"],
+        "interface": contract,
         "training_config": training_config,
         "migration": {
             "source": str(source),
@@ -102,6 +112,10 @@ def main():
             "reset_bank": env.bank_manifest,
             "rollout_storage": "CUDA",
             "optimizer_storage": "CUDA",
+            "reward_transfer": saved["interface"] != contract,
+            "source_interface_sha256": hashlib.sha256(
+                json.dumps(saved["interface"], sort_keys=True).encode()
+            ).hexdigest(),
         },
     }
     shape = (cfg["n_steps"], cfg["num_envs"])
@@ -202,6 +216,7 @@ def main():
 
     try:
         while model.num_timesteps < cfg["target_global_timesteps"]:
+            shaping_sums = torch.zeros(7, device=device)
             model.policy.set_training_mode(False)
             model.policy.reset_noise(cfg["num_envs"])
             for step in range(cfg["n_steps"]):
@@ -216,6 +231,23 @@ def main():
                     obs_buf[step], action_buf[step] = observation, actions
                     value_buf[step], logp_buf[step] = values.flatten(), logp
                     raw_obs, rewards, terminated, truncated, info = env.step(actions)
+                    if "tilt_rad" in info:
+                        shaping_sums += torch.stack(
+                            [
+                                info["interfinger_normal_force_n"].mean(),
+                                info["tilt_rad"].mean() * (180 / np.pi),
+                                info["tilt_speed_sq"].sqrt().mean(),
+                                *[
+                                    info["reward_terms"][key].mean()
+                                    for key in (
+                                        "interfinger_collision",
+                                        "tilt",
+                                        "tilt_speed",
+                                        "level_near_goal",
+                                    )
+                                ],
+                            ]
+                        )
                     observation = obs_stats.normalize(raw_obs, update=True)
                     terminal_values = model.policy.predict_values(
                         obs_stats.normalize(info["terminal_observation"])
@@ -301,8 +333,24 @@ def main():
                 "fps": (model.num_timesteps - original_steps)
                 / (time.time() - wall_start),
             }
-            print(json.dumps(record), flush=True)
+            if env.task.get("reward_shaping"):
+                record["shaping_means"] = dict(
+                    zip(
+                        (
+                            "interfinger_normal_force_n",
+                            "tilt_deg",
+                            "tilt_speed_rad_s",
+                            "collision_reward",
+                            "tilt_reward",
+                            "tilt_speed_reward",
+                            "level_reward",
+                        ),
+                        (shaping_sums / cfg["n_steps"]).cpu().tolist(),
+                        strict=True,
+                    )
+                )
             write_json(args.output / "latest-rollout.json", record)
+            print(json.dumps(record), flush=True)
             if args.max_rollouts and rollout >= args.max_rollouts:
                 break
         save()
