@@ -15,10 +15,10 @@ success:
   max_episode_s: 8.0
 reward:
   angular_progress: 10.0
-  orientation_error: 1.0
+  orientation_error: 0.1
   stable: 2.0
   action_change: 0.01
-  failure: 5.0
+  failure: 200.0
   success: 20.0
 adaptive_reward:
   near_deg: 5.0

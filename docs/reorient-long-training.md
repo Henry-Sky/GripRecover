@@ -1,6 +1,6 @@
 # Reorient 长时间强化训练
 
-依据用户最新要求，仅推进 Reorient 普通 PPO，Rotate 与世界模型辅助组暂缓。配置 `configs/training/pod_reorient_long.yaml`。保留上一轮所有结果，另存 `outputs/reorient90_adaptive/`，继续使用 Pod 项目内依赖和 tmux 守护。
+依据用户最新要求，仅推进 Reorient 普通 PPO，Rotate 与世界模型辅助组暂缓。配置 `configs/training/pod_reorient_long.yaml`。保留上一轮所有结果，另存 `outputs/reorient90_adaptive_v2/`，继续使用 Pod 项目内依赖和 tmux 守护。
 
 每次尝试追加 50,331,648 个全局环境步，128 个独立 CPU 采样进程。每环境 rollout 512 步（10.24 秒），全局 rollout 65,536 步，共 768 轮优化。batch 512、每轮 5 epoch、学习率 1e-4。每 1,048,576 步保存 checkpoint，并以开发种子 0 做确定性完整回合评价；最终使用 21000–21009 原评价种子。开发种子不可当成独立测试证据。
 
@@ -23,9 +23,9 @@ cd /workspace/GripRecover
 export UV_PYTHON_INSTALL_DIR=/workspace/GripRecover/.tools/python
 export UV_PYTHON_BIN_DIR=/workspace/GripRecover/.tools/bin
 .tools/bin/uv run --locked --offline --extra rl python scripts/pod_guard.py start \
-  --plan configs/training/pod_reorient_long.yaml --output outputs/reorient90_adaptive --session griprecover-reorient90
-.tools/bin/uv run --locked --offline --extra rl python scripts/pod_guard.py status --output outputs/reorient90_adaptive
-.tools/bin/uv run --locked --offline --extra rl python scripts/pod_guard.py stop --output outputs/reorient90_adaptive
+  --plan configs/training/pod_reorient_long.yaml --output outputs/reorient90_adaptive_v2 --session griprecover-reorient90
+.tools/bin/uv run --locked --offline --extra rl python scripts/pod_guard.py status --output outputs/reorient90_adaptive_v2
+.tools/bin/uv run --locked --offline --extra rl python scripts/pod_guard.py stop --output outputs/reorient90_adaptive_v2
 ```
 
 新预览默认以青色线框显示目标姿态，只有一个物理方块。T 显示/隐藏目标；`--goal-style hidden` 可直接隐藏，`solid` 可保留原半透明显示。G 重置回合。模型训练效果以评价为准，预览不人为放大输出。
@@ -33,3 +33,5 @@ export UV_PYTHON_BIN_DIR=/workspace/GripRecover/.tools/bin
 90°是新的任务设置，原15–25°成功率不可直接作为同任务比较。热启动仅允许目标角度范围变化，仍严格验证其余物理、观察、动作和资产契约；正式续训 checkpoint 必须与新任务完整契约一致。
 
 最新奖励：误差≥25°时进度权重50、动作变化惩罚0.001，额外奖励每步朝目标的有符号角速度（以1rad/s封顶）；误差≤5°时进度权重10、动作变化惩罚0.1，并惩罚角速度平方，中间平滑过渡。稳定奖励2/步，成功奖励20；只允许奖励和目标范围做显式热启动变更，其他契约保持严格验证。新任务不是旧奖励的公平对比消融。
+
+为防止远目标累计负奖励诱导提前掉落，90°任务误差权重降为0.1，掉落惩罚增至200。即便静止误差达到180°，8秒400步未折扣误差扣分上限约125.7，仍低于一次掉落惩罚；这仅排除这一项诱因，不是防止所有奖励投机的证明。

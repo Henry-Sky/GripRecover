@@ -24,6 +24,7 @@ def test_adaptive_reward_encourages_progress_far_and_settling_near():
 
     env = ReorientEnv(ROOT / "configs/tasks/reorient90.yaml")
     cfg = env.reorient_config
+    assert cfg["reward"]["failure"] > (np.pi * cfg["reward"]["orientation_error"] * 400)
 
     def reward(error, progress=0.0, change=0.0, speed=0.0):
         return reorient_reward(
