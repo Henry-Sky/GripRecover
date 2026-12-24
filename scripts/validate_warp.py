@@ -39,6 +39,13 @@ def main():
                 Path("src/griprecover/training/gpu_ppo.py"),
                 Path("src/griprecover/envs/rewards.py"),
                 Path("scripts/train_gpu_reorient.py"),
+                Path("scripts/validate_warp.py"),
+                Path("configs/tasks/reorient90.yaml"),
+                Path("configs/tasks/hold.yaml"),
+                Path("configs/grasps/wuji_cube.yaml"),
+                Path("configs/objects/cube.yaml"),
+                Path("configs/robots/wuji_right.yaml"),
+                Path("assets/hands/wuji/source.json"),
             ]
         },
         "tolerances": {"joint_rad": 0.02, "position_m": 0.001, "orientation_deg": 2.0},
