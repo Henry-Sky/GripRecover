@@ -28,6 +28,7 @@ class WarpReorientBatch:
         self, config, bank, count, *, device="cuda:0", contacts=128, constraints=512
     ):
         wp.config.kernel_cache_dir = str(Path(".cache/warp").resolve())
+        wp.init()
         self.device = torch.device(device)
         self.count = count
         self.reference = make_task(config)
