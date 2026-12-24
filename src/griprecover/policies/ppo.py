@@ -144,7 +144,9 @@ def save_bundle(
     (directory / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
 
-def load_bundle(directory: Path, vector_env, contract: dict, *, training: bool):
+def load_bundle(
+    directory: Path, vector_env, contract: dict, *, training: bool, device="cpu"
+):
     manifest = json.loads((directory / "manifest.json").read_text())
     if manifest["schema_version"] != 1 or manifest["interface"] != contract:
         raise ValueError("PPO bundle interface does not match the current environment")
@@ -155,7 +157,7 @@ def load_bundle(directory: Path, vector_env, contract: dict, *, training: bool):
     normalizer.training = training
     if not training:
         normalizer.norm_reward = False
-    model = PPO.load(directory / "model.zip", env=normalizer, device="cpu")
+    model = PPO.load(directory / "model.zip", env=normalizer, device=device)
     return model, normalizer, manifest
 
 

@@ -3,7 +3,7 @@
 import numpy as np
 
 
-def reorient_reward(
+def reorient_reward_values(
     *,
     progress,
     error,
@@ -15,6 +15,7 @@ def reorient_reward(
     dt,
     weights,
     adaptive=None,
+    clip=np.clip,
 ):
     far = 0.0
     progress_gain = weights["angular_progress"]
@@ -24,7 +25,7 @@ def reorient_reward(
         near, distant = np.deg2rad([adaptive["near_deg"], adaptive["far_deg"]])
         if not 0 < near < distant or adaptive["target_speed_rad_s"] <= 0:
             raise ValueError("Invalid distance-aware reward configuration")
-        fraction = float(np.clip((error - near) / (distant - near), 0, 1))
+        fraction = clip((error - near) / (distant - near), 0, 1)
         far = fraction * fraction * (3 - 2 * fraction)
         progress_gain = (1 - far) * weights["angular_progress"] + far * adaptive[
             "far_progress_gain"
@@ -35,17 +36,22 @@ def reorient_reward(
         speed_reward = (
             adaptive["speed_gain"]
             * far
-            * float(np.clip(progress / dt / adaptive["target_speed_rad_s"], -1, 1))
+            * clip(progress / dt / adaptive["target_speed_rad_s"], -1, 1)
         )
         settling_penalty = adaptive["settle_speed_gain"] * (1 - far) * angular_speed**2
     terms = {
         "progress": progress_gain * progress,
         "error": -weights["orientation_error"] * error,
-        "stable": weights["stable"] * float(stable),
+        "stable": weights["stable"] * stable,
         "action_change": -action_gain * action_change,
         "speed_toward_goal": speed_reward,
         "settling": -settling_penalty,
-        "failure": -weights["failure"] * float(failed),
-        "success": weights["success"] * float(success),
+        "failure": -weights["failure"] * failed,
+        "success": weights["success"] * success,
     }
-    return float(sum(terms.values())), {"far_weight": far, **terms}
+    return sum(terms.values()), {"far_weight": far, **terms}
+
+
+def reorient_reward(**kwargs):
+    reward, terms = reorient_reward_values(**kwargs)
+    return float(reward), terms

@@ -24,6 +24,7 @@ def main():
     )
     parser.add_argument("--output", type=Path, default=ROOT / "outputs/pod_parallel")
     parser.add_argument("--session", default="griprecover-training")
+    parser.add_argument("--gpu-config", type=Path)
     args = parser.parse_args()
     directory = args.output.resolve()
     if args.action == "status":
@@ -38,7 +39,12 @@ def main():
         print("Stop requested; guardian will terminate its current process group.")
     elif args.action == "run":
         try:
-            Guardian(yaml.safe_load(args.plan.read_text()), directory).run()
+            if args.gpu_config:
+                from griprecover.training.gpu_guardian import GPUGuardian
+
+                GPUGuardian(args.gpu_config, directory).run()
+            else:
+                Guardian(yaml.safe_load(args.plan.read_text()), directory).run()
         except BlockingIOError:
             raise SystemExit(73) from None
     elif args.action == "supervise":
@@ -62,7 +68,12 @@ def main():
                         str(args.plan),
                         "--output",
                         str(directory),
-                    ],
+                    ]
+                    + (
+                        ["--gpu-config", str(args.gpu_config.resolve())]
+                        if args.gpu_config
+                        else []
+                    ),
                     stdout=stream,
                     stderr=subprocess.STDOUT,
                     cwd=ROOT,
@@ -103,6 +114,11 @@ def main():
                 "--output",
                 str(directory),
             ]
+            + (
+                ["--gpu-config", str(args.gpu_config.resolve())]
+                if args.gpu_config
+                else []
+            )
         )
         subprocess.run(
             ["tmux", "new-session", "-d", "-s", args.session, "-c", str(ROOT), command],
