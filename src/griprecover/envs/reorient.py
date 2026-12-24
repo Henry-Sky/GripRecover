@@ -7,6 +7,7 @@ import numpy as np
 import yaml
 
 from griprecover.envs.hold import HoldEnv
+from griprecover.envs.rewards import reorient_reward
 from griprecover.robots.wuji import ROOT
 
 DEFAULT_CONFIG = ROOT / "configs/tasks/reorient.yaml"
@@ -71,18 +72,24 @@ class ReorientEnv(HoldEnv):
         progress = self._previous_orientation_error - info["orientation_error_rad"]
         self._previous_orientation_error = info["orientation_error_rad"]
         weights = self.reorient_config["reward"]
-        reward = (
-            weights["angular_progress"] * progress
-            - weights["orientation_error"] * info["orientation_error_rad"]
-            + weights["stable"] * float(info["is_stable"])
-            - weights["action_change"]
-            * float(np.mean((info["executed_action"] - previous_action) ** 2))
-            - weights["failure"] * float(info["failed"])
-            + weights["success"] * float(info["is_success"])
+        reward, terms = reorient_reward(
+            progress=progress,
+            error=info["orientation_error_rad"],
+            action_change=float(
+                np.mean((info["executed_action"] - previous_action) ** 2)
+            ),
+            angular_speed=info["stability_angular_speed_rad_s"],
+            stable=info["is_stable"],
+            failed=info["failed"],
+            success=info["is_success"],
+            dt=self.hand.control_timestep,
+            weights=weights,
+            adaptive=self.reorient_config.get("adaptive_reward"),
         )
         info.update(
             task="reorient",
             angular_progress_rad=progress,
             target_angle_rad=self.target_angle_rad,
+            reward_terms=terms,
         )
         return obs, float(reward), terminated, truncated, info

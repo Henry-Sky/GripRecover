@@ -267,6 +267,14 @@ def train_ppo(
                     comparison["task_config"]["reorient"]["target"][
                         "angle_range_deg"
                     ] = contract["task_config"]["reorient"]["target"]["angle_range_deg"]
+                if cfg.get("allow_reward_transfer", False):
+                    source_task = comparison["task_config"]["reorient"]
+                    destination_task = contract["task_config"]["reorient"]
+                    for name in ("reward", "adaptive_reward"):
+                        if name in destination_task:
+                            source_task[name] = destination_task[name]
+                        else:
+                            source_task.pop(name, None)
                 if comparison != contract:
                     raise ValueError(
                         "Warm-start interface differs beyond permitted goal range"

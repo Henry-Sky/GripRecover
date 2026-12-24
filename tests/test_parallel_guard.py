@@ -78,6 +78,7 @@ def test_sde_warm_start_preserves_mean_then_trains_and_resumes(tmp_path):
         development_evaluation={"seed": 0, "every_timesteps": 16},
         task_config="configs/tasks/reorient90.yaml",
         allow_goal_range_transfer=True,
+        allow_reward_transfer=True,
     )
     cfg["ppo"].update(use_sde=True, sde_sample_freq=8, gamma=0.999)
     run = tmp_path / "continued"

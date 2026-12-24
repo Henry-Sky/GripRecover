@@ -19,6 +19,35 @@ def test_ninety_degree_goal_changes_target_without_teleporting_object():
     env.close()
 
 
+def test_adaptive_reward_encourages_progress_far_and_settling_near():
+    from griprecover.envs.rewards import reorient_reward
+
+    env = ReorientEnv(ROOT / "configs/tasks/reorient90.yaml")
+    cfg = env.reorient_config
+
+    def reward(error, progress=0.0, change=0.0, speed=0.0):
+        return reorient_reward(
+            progress=progress,
+            error=np.deg2rad(error),
+            action_change=change,
+            angular_speed=speed,
+            stable=False,
+            failed=False,
+            success=False,
+            dt=0.02,
+            weights=cfg["reward"],
+            adaptive=cfg["adaptive_reward"],
+        )[0]
+
+    assert reward(90, 0.02) > reward(90) > reward(90, -0.02)
+    assert reward(90, change=1) < reward(90)  # No free reward for moving joints.
+    far_cost = reward(90) - reward(90, change=1)
+    near_cost = reward(2) - reward(2, change=1)
+    assert near_cost > 50 * far_cost
+    assert reward(2, speed=0) > reward(2, speed=1)
+    env.close()
+
+
 def test_goal_is_nontrivial_and_reset_does_not_teleport_object():
     env = ReorientEnv()
     obs, info = env.reset(seed=0)

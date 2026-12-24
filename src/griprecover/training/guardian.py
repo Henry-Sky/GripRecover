@@ -151,6 +151,7 @@ def job_config(plan, task, method, count):
     if plan.get("warm_start_root"):
         cfg["warm_start"] = f"{plan['warm_start_root']}/{task}_{method}/attempt_1"
         cfg["allow_goal_range_transfer"] = plan.get("allow_goal_range_transfer", False)
+        cfg["allow_reward_transfer"] = plan.get("allow_reward_transfer", False)
     if plan.get("development_evaluation"):
         cfg["development_evaluation"] = plan["development_evaluation"]
     if method == "wm_ppo":
