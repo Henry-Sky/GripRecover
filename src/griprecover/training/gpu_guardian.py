@@ -92,6 +92,10 @@ class GPUGuardian(Guardian):
                 reason=reason,
                 state="completed" if not code and result.get("complete") else "failed",
             )
+            if reason in ("stop_requested", "source_changed", "batch_timeout"):
+                self.status["state"] = reason
+                self.publish()
+                return
             if record["state"] == "completed":
                 if result["num_timesteps"] < self.cfg["target_global_timesteps"]:
                     raise RuntimeError(
@@ -126,14 +130,14 @@ class GPUGuardian(Guardian):
                     1800,
                 )
                 evaluation = read_json(output, {})
+                if reason in ("stop_requested", "source_changed", "batch_timeout"):
+                    self.status["state"] = reason
+                    self.publish()
+                    return
                 if code or not evaluation.get("complete"):
                     raise RuntimeError(f"Final CPU evaluation failed: {code} {reason}")
                 job.update(state="completed", evaluation=evaluation["summary"])
                 self.status.update(state="completed", current_job=None)
-                self.publish()
-                return
-            if reason in ("stop_requested", "source_changed", "batch_timeout"):
-                self.status["state"] = reason
                 self.publish()
                 return
         job["state"] = "failed"
