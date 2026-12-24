@@ -119,7 +119,8 @@ def main():
     model.n_envs, model.n_steps = cfg["num_envs"], cfg["n_steps"]
     model.batch_size, model.n_epochs = cfg["batch_size"], cfg["n_epochs"]
     for group in model.policy.optimizer.param_groups:
-        group["lr"] = cfg["learning_rate"]
+        if not cfg.get("adaptive_kl") or source is None:
+            group["lr"] = cfg["learning_rate"]
     training_config = {
         **saved["training_config"],
         "num_envs": cfg["num_envs"],
@@ -400,6 +401,7 @@ def main():
                 "rollout": rollout,
                 "timesteps": model.num_timesteps,
                 "optimizer_steps": optimizer_steps(model),
+                "update_diagnostics": model._gpu_update_diagnostics,
                 "clipped_policy_action_fraction": float(
                     clipped_action_sum / cfg["n_steps"]
                 ),

@@ -15,7 +15,12 @@ from stable_baselines3.common.running_mean_std import RunningMeanStd  # noqa: E4
 from stable_baselines3.common.vec_env import DummyVecEnv  # noqa: E402
 
 from griprecover.envs.rewards import reorient_reward, reorient_reward_values  # noqa: E402
-from griprecover.training.gpu_ppo import RunningObservation, advantages, optimize  # noqa: E402
+from griprecover.training.gpu_ppo import (  # noqa: E402
+    RunningObservation,
+    adapt_learning_rate,
+    advantages,
+    optimize,
+)  # noqa: E402
 
 
 def test_tensor_reward_matches_scalar_reward():
@@ -223,3 +228,16 @@ def test_standard_gaussian_update_respects_explicit_noise_bounds():
     assert bool((model.policy.log_std.exp() <= 0.350001).all())
     assert bool((model.policy.log_std.exp() >= 0.049999).all())
     vec.close()
+
+
+def test_adaptive_kl_changes_learning_rate_within_bounds():
+    optimizer = SimpleNamespace(param_groups=[{"lr": 0.0003}])
+    cfg = {"target": 0.01, "min_lr": 0.00001, "max_lr": 0.0003}
+    adapt_learning_rate(optimizer, 0.04, cfg)
+    assert optimizer.param_groups[0]["lr"] == pytest.approx(0.0002)
+    for _ in range(30):
+        adapt_learning_rate(optimizer, 0.04, cfg)
+    assert optimizer.param_groups[0]["lr"] == cfg["min_lr"]
+    for _ in range(30):
+        adapt_learning_rate(optimizer, 0.001, cfg)
+    assert optimizer.param_groups[0]["lr"] == cfg["max_lr"]

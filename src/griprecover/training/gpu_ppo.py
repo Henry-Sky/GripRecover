@@ -58,6 +58,7 @@ def optimize(model, data, cfg):
     model.policy.set_training_mode(True)
     losses = []
     stop = False
+    max_kl = 0.0
     for epoch in range(cfg["n_epochs"]):
         permutation = torch.randperm(len(obs), device=obs.device)
         for start in range(0, len(obs), cfg["batch_size"]):
@@ -72,6 +73,11 @@ def optimize(model, data, cfg):
             log_ratio = logp - old_logp[ids]
             ratio = log_ratio.exp()
             kl = ((ratio - 1) - log_ratio).mean()
+            max_kl = max(max_kl, float(kl.detach()))
+            if cfg.get("adaptive_kl"):
+                adapt_learning_rate(
+                    model.policy.optimizer, float(kl.detach()), cfg["adaptive_kl"]
+                )
             if (
                 cfg["target_kl"] is not None
                 and float(kl.detach()) > 1.5 * cfg["target_kl"]
@@ -107,4 +113,23 @@ def optimize(model, data, cfg):
         model._n_updates += 1
         if stop:
             break
+    model._gpu_update_diagnostics = {
+        "optimizer_updates": len(losses),
+        "max_observed_kl": max_kl,
+        "early_stopped": stop,
+        "learning_rates": [
+            group["lr"] for group in model.policy.optimizer.param_groups
+        ],
+    }
     return torch.stack(losses).mean(0).cpu().tolist() if losses else None
+
+
+def adapt_learning_rate(optimizer, kl, config):
+    target = config["target"]
+    if not 0 < config["min_lr"] <= config["max_lr"] or target <= 0:
+        raise ValueError("Invalid KL learning-rate bounds")
+    for group in optimizer.param_groups:
+        if kl > 2 * target:
+            group["lr"] = max(config["min_lr"], group["lr"] / 1.5)
+        elif 0 < kl < target / 2:
+            group["lr"] = min(config["max_lr"], group["lr"] * 1.5)

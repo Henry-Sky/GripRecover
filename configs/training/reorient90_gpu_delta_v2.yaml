@@ -15,12 +15,16 @@ clip_range: 0.2
 ent_coef: 0.001
 vf_coef: 0.5
 max_grad_norm: 0.5
-target_kl: 0.02
+target_kl: null
+adaptive_kl:
+  target: 0.01
+  min_lr: 0.00001
+  max_lr: 0.0003
 sde_sample_freq: 32
 contacts_per_world: 128
 constraints_per_world: 512
 reset_bank: outputs/reorient90_near_reset_bank
-source_checkpoint: null
+source_checkpoint: outputs/gpu_delta_v2_smoke
 target_global_timesteps: 50331648
 checkpoint_every_timesteps: 1048576
 evaluation_seeds:
@@ -30,7 +34,7 @@ evaluation_seeds:
 - 1002
 max_wall_s: 43200
 max_gpu_allocated_gib: 24
-validation_report: outputs/gpu_delta_v2_validation/validation.json
+validation_report: outputs/gpu_delta_v2_validation_final/validation.json
 final_evaluation_seeds:
 - 21000
 - 21001
