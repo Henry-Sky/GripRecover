@@ -39,6 +39,8 @@ Reorient 在本次普通/辅助两组均为0/3；Hold 两组均3/3，Rotate 两�
 
 后续用户授权微调异指碰撞和水平倾角稳定奖励。原GPU队列已在完整41943040 checkpoint后停止，新奖励验证推进至42467328并通过Mac回放。当前配置为 `configs/training/reorient90_gpu_shaping_v1.yaml`，新队列 `outputs/reorient90_gpu_shaping_v1`，原全局50331648预算和成功条件不变。具体奖惩、验证与开发诊断见 [奖励微调记录](reorient-reward-shaping.md)；短验证仍0/4成功，不能宣称效果提升。
 
+原50331648步现已完成，最终十种子0/10成功、全部超时，平均误差42.96°。用户进一步授权分析旧数据、参考文献、重构和新训练。新配置为 `configs/training/reorient90_gpu_delta_v2.yaml`，独立86维输入、256×3 Actor/Critic、20维累计增量控制与合法近目标起点混合，目标和成功标准不变；旧权重不能直接作为增量策略。新版实际GPU预检786432步、完整优化与两端回放均完成，正式输出为 `outputs/reorient90_gpu_delta_v2`。失败分析、文献依据、未解决可达性问题和实际验证见 [50M评估与重构报告](reports/reorient50m-failure-analysis.md)。
+
 提高正常任务成功率、扩展可达目标、正式验证/测试划分与至少三个训练种子、GPU 物理及吞吐、局部接触失稳、扰动增强基线、接触向量/图世界模型、模型辅助规划/想象训练、恢复与任务续接、公平消融、泛化与论文材料。
 
 ## 验收与交付
