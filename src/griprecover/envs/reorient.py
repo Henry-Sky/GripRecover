@@ -32,10 +32,8 @@ class ReorientEnv(HoldEnv):
         self.target_axis = axis / np.linalg.norm(axis)
         low, high = cfg["target"]["angle_range_deg"]
         success = cfg["success"]
-        if not 0 < success["orientation_tolerance_deg"] < low <= high < 45:
-            raise ValueError(
-                "Cube goals must exceed tolerance and remain below 45 degrees"
-            )
+        if not 0 < success["orientation_tolerance_deg"] < low <= high < 180:
+            raise ValueError("Goals must exceed tolerance and remain below 180 degrees")
         if success["consecutive_stable_s"] <= 0 or success["max_episode_s"] <= 0:
             raise ValueError("Expected positive Reorient durations")
         super().__init__(

@@ -259,8 +259,20 @@ def train_ppo(
         if resume is None:
             if cfg.get("warm_start"):
                 source = ROOT / cfg["warm_start"]
+                saved = json.loads((source / "manifest.json").read_text())
+                comparison = json.loads(json.dumps(saved["interface"]))
+                if comparison != contract and cfg.get(
+                    "allow_goal_range_transfer", False
+                ):
+                    comparison["task_config"]["reorient"]["target"][
+                        "angle_range_deg"
+                    ] = contract["task_config"]["reorient"]["target"]["angle_range_deg"]
+                if comparison != contract:
+                    raise ValueError(
+                        "Warm-start interface differs beyond permitted goal range"
+                    )
                 old_model, normalizer, old_manifest = load_bundle(
-                    source, vector, contract, training=True
+                    source, vector, saved["interface"], training=True
                 )
                 normalizer.gamma = ppo["gamma"]
                 model = PPO(
@@ -284,6 +296,7 @@ def train_ppo(
                     "files": old_manifest["files"],
                     "optimizer": "new; exploration distribution changed",
                     "transferred_tensors": len(transferred),
+                    "source_interface": saved["interface"],
                 }
                 manifest["warm_start"] = report["warm_start"]
                 del old_model

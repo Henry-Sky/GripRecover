@@ -1,5 +1,8 @@
 schema_version: 1
 tasks: [reorient]
+task_configs:
+  reorient: configs/tasks/reorient90.yaml
+allow_goal_range_transfer: true
 methods: [ppo]
 training_seed: 17
 world_model: outputs/phase_one_pod/worldmodel

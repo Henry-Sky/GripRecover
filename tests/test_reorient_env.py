@@ -5,6 +5,18 @@ import numpy as np
 import pytest
 
 from griprecover.envs.reorient import ReorientEnv
+from griprecover.robots.wuji import ROOT
+
+
+def test_ninety_degree_goal_changes_target_without_teleporting_object():
+    env = ReorientEnv(ROOT / "configs/tasks/reorient90.yaml")
+    for seed in (0, 1, 2):
+        obs, info = env.reset(seed=seed)
+        assert abs(info["target_angle_rad"]) == pytest.approx(np.pi / 2)
+        assert info["orientation_error_rad"] == pytest.approx(np.pi / 2)
+        np.testing.assert_allclose(obs["state"][43:47], env.initial_pose[3:], atol=1e-7)
+        assert env.config["hold"]["consecutive_stable_s"] == 1
+    env.close()
 
 
 def test_goal_is_nontrivial_and_reset_does_not_teleport_object():

@@ -127,7 +127,9 @@ def job_config(plan, task, method, count):
     settings = plan["training"]
     cfg.update(
         task=task,
-        task_config=f"configs/tasks/{task}.yaml",
+        task_config=plan.get("task_configs", {}).get(
+            task, f"configs/tasks/{task}.yaml"
+        ),
         seed=plan["training_seed"],
         total_timesteps=settings["total_timesteps"],
         num_envs=count,
@@ -148,6 +150,7 @@ def job_config(plan, task, method, count):
     cfg["ppo"].update(plan.get("ppo_overrides", {}))
     if plan.get("warm_start_root"):
         cfg["warm_start"] = f"{plan['warm_start_root']}/{task}_{method}/attempt_1"
+        cfg["allow_goal_range_transfer"] = plan.get("allow_goal_range_transfer", False)
     if plan.get("development_evaluation"):
         cfg["development_evaluation"] = plan["development_evaluation"]
     if method == "wm_ppo":
