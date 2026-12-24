@@ -27,6 +27,19 @@ class GPUGuardian(Guardian):
         super().__init__(plan, directory)
 
     def _run(self):
+        if self.cfg.get("required_completed_run"):
+            previous = ROOT / self.cfg["required_completed_run"]
+            status = read_json(previous / "status.json", {})
+            evaluation = read_json(previous / "reorient_gpu_ppo/evaluation.json", {})
+            if (
+                status.get("state") != "completed"
+                or not evaluation.get("complete")
+                or evaluation.get("bundle_manifest", {}).get("num_timesteps", 0)
+                < 50331648
+            ):
+                raise ValueError(
+                    "The original 50M training and full evaluation must finish first"
+                )
         validation = read_json(ROOT / self.cfg["validation_report"])
         if not validation or not validation.get("passed"):
             raise ValueError("GPU validation has not passed")

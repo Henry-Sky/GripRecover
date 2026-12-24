@@ -12,8 +12,9 @@ import yaml
 
 from griprecover.backends.warp_reorient import WarpReorientBatch
 from griprecover.envs.tasks import make_task
-from griprecover.policies.ppo import file_digest
+from griprecover.policies.ppo import file_digest, policy_observation
 from griprecover.robots.wuji import ROOT
+from griprecover.training.reset_bank import restore_bank_row
 from griprecover.training.runtime import write_json
 
 
@@ -42,6 +43,10 @@ def main():
                 Path("src/griprecover/envs/reorient_shaping.py"),
                 Path("src/griprecover/contacts/interfinger.py"),
                 Path("src/griprecover/policies/ppo.py"),
+                Path("src/griprecover/policies/joint_delta.py"),
+                Path("src/griprecover/envs/incremental.py"),
+                Path("src/griprecover/envs/tasks.py"),
+                Path("src/griprecover/training/reset_bank.py"),
                 Path("scripts/train_gpu_reorient.py"),
                 Path("scripts/validate_warp.py"),
                 Path(cfg["task_config"]),
@@ -55,23 +60,35 @@ def main():
         "tolerances": {"joint_rad": 0.02, "position_m": 0.001, "orientation_deg": 2.0},
     }
     try:
+        with np.load(Path(cfg["reset_bank"]) / "bank.npz") as bank_file:
+            near_ids = (
+                np.flatnonzero(bank_file["kind"] == 1)[:4]
+                if "kind" in bank_file
+                else np.array([], dtype=int)
+            )
+        test_ids = np.concatenate((np.arange(4), near_ids))
+        count = len(test_ids)
         gpu = WarpReorientBatch(
             cfg,
             cfg["reset_bank"],
-            4,
+            count,
             device=cfg["device"],
             contacts=cfg["contacts_per_world"],
             constraints=cfg["constraints_per_world"],
         )
         gpu.reset(
-            torch.ones(4, device=cfg["device"], dtype=torch.bool), bank_ids=np.arange(4)
+            torch.ones(count, device=cfg["device"], dtype=torch.bool), bank_ids=test_ids
         )
         obs, gi = gpu.observe()
-        cpu = [make_task(cfg) for _ in range(4)]
-        initial = [e.reset(seed=int(gpu.bank_seeds[i]))[0] for i, e in enumerate(cpu)]
-        expected = np.stack(
-            [np.concatenate((o["state"], o["target_pose"])) for o in initial]
-        )
+        cpu = [make_task(cfg) for _ in range(count)]
+        arrays = {k: v.cpu().numpy() for k, v in gpu.bank.items()}
+        initial = []
+        for e, bank_id in zip(cpu, test_ids, strict=True):
+            canonical, _ = e.reset(seed=int(gpu.bank_seeds[bank_id]))
+            if int(gpu.bank_kinds[bank_id]):
+                canonical, _ = restore_bank_row(e, arrays, bank_id)
+            initial.append(canonical)
+        expected = np.stack([policy_observation(o) for o in initial])
         np.testing.assert_allclose(obs.cpu().numpy(), expected, atol=2e-5, rtol=1e-5)
         for step in range(20):
             action = np.stack([e.reference_action.copy() for e in cpu])
@@ -113,6 +130,13 @@ def main():
                     and error["orientation_deg"] <= 2
                 )
                 assert error["cpu_fingers"] == error["gpu_fingers"]
+                if cfg.get("action_control"):
+                    np.testing.assert_allclose(
+                        go[index].cpu().numpy()[53:],
+                        policy_observation(co)[53:],
+                        atol=0.002,
+                        rtol=1e-4,
+                    )
                 if "shaping_metrics" in ci:
                     cm = ci["shaping_metrics"]
                     np.testing.assert_allclose(
@@ -145,20 +169,24 @@ def main():
                         )
         before = gpu.views["qpos"].clone()
         gpu.reset(
-            torch.tensor([False, True, False, False], device=cfg["device"]),
+            torch.arange(count, device=cfg["device"]) == 1,
             bank_ids=[5],
         )
         torch.testing.assert_close(
-            gpu.views["qpos"][[0, 2, 3]], before[[0, 2, 3]], rtol=0, atol=0
+            gpu.views["qpos"][torch.arange(count, device=cfg["device"]) != 1],
+            before[torch.arange(count, device=cfg["device"]) != 1],
+            rtol=0,
+            atol=0,
         )
         result["reset_isolation"] = True
         # Timeout means truncation; it must not be changed into a task failure.
         gpu.elapsed[:] = 399
         _, _, term, trunc, _ = gpu.step(
-            gpu.reference_action.expand(4, -1), auto_reset=False
+            gpu.reference_action.expand(count, -1), auto_reset=False
         )
         assert bool(trunc.all()) and not bool(term.any())
         result["timeout_semantics"] = True
+        result["full_and_near_initials_validated"] = {"full": 4, "near": len(near_ids)}
         gpu.close()
         for e in cpu:
             e.close()
@@ -192,6 +220,25 @@ def main():
                 }
             )
             result["validated_batch_sizes"].append(count)
+            if cfg.get("action_control") and count == 128:
+                stress_episodes = 0
+                generator = torch.Generator(device=cfg["device"]).manual_seed(300)
+                for _ in range(400):
+                    random_actions = (
+                        2
+                        * torch.rand(
+                            (count, 20), generator=generator, device=cfg["device"]
+                        )
+                        - 1
+                    )
+                    _, _, term, trunc, _ = gpu.step(random_actions)
+                    stress_episodes += int((term | trunc).sum())
+                result["bounded_random_control_stress"] = {
+                    "control_steps": 400,
+                    "worlds": count,
+                    "completed_episodes": stress_episodes,
+                    "passed": True,
+                }
             write_json(a.output / "progress.json", result)
             gpu.close()
             del gpu

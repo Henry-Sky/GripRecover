@@ -1,5 +1,7 @@
 """GPU-resident rollout, normalization and established clipped-PPO objective."""
 
+import math
+
 import torch
 
 
@@ -60,7 +62,8 @@ def optimize(model, data, cfg):
         permutation = torch.randperm(len(obs), device=obs.device)
         for start in range(0, len(obs), cfg["batch_size"]):
             ids = permutation[start : start + cfg["batch_size"]]
-            model.policy.reset_noise(len(ids))
+            if model.use_sde:
+                model.policy.reset_noise(len(ids))
             values, logp, entropy = model.policy.evaluate_actions(
                 obs[ids], actions[ids]
             )
@@ -94,6 +97,10 @@ def optimize(model, data, cfg):
                 model.policy.parameters(), cfg["max_grad_norm"]
             )
             model.policy.optimizer.step()
+            if cfg.get("std_bounds"):
+                low, high = cfg["std_bounds"]
+                with torch.no_grad():
+                    model.policy.log_std.clamp_(math.log(low), math.log(high))
             losses.append(
                 torch.stack((policy_loss.detach(), value_loss.detach(), kl.detach()))
             )

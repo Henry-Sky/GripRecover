@@ -11,7 +11,8 @@ from pathlib import Path
 import numpy as np
 import torch
 import yaml
-from stable_baselines3.common.vec_env import DummyVecEnv
+from stable_baselines3 import PPO
+from stable_baselines3.common.vec_env import DummyVecEnv, VecNormalize
 
 from griprecover.backends.warp_reorient import WarpReorientBatch
 from griprecover.policies.ppo import (
@@ -54,17 +55,66 @@ def main():
         constraints=cfg["constraints_per_world"],
     )
     stub = DummyVecEnv([lambda: PPOObservation(env.reference)])
-    source = args.resume or Path(cfg["source_checkpoint"])
-    contract = interface_contract(env.reference)
-    model, normalizer, saved = load_bundle(
-        source,
-        stub,
-        contract,
-        training=True,
-        device=device,
-        allow_reward_transfer=cfg.get("allow_reward_transfer", False),
+    source = args.resume or (
+        Path(cfg["source_checkpoint"]) if cfg.get("source_checkpoint") else None
     )
+    contract = interface_contract(env.reference)
+    if source is not None:
+        model, normalizer, saved = load_bundle(
+            source,
+            stub,
+            contract,
+            training=True,
+            device=device,
+            allow_reward_transfer=cfg.get("allow_reward_transfer", False),
+        )
+    else:
+        if cfg["new_policy"]["activation"] != "elu":
+            raise ValueError("Unsupported fresh-policy activation")
+        architecture = cfg["new_policy"]["net_arch"]
+        policy_options = {
+            "net_arch": architecture,
+            "activation_fn": torch.nn.ELU,
+            "log_std_init": float(np.log(cfg["new_policy"]["initial_std"])),
+        }
+        normalizer = VecNormalize(stub, norm_obs=True, norm_reward=False)
+        model = PPO(
+            "MlpPolicy",
+            normalizer,
+            device=device,
+            seed=cfg["seed"],
+            use_sde=False,
+            policy_kwargs=policy_options,
+            **{
+                k: cfg[k]
+                for k in (
+                    "n_steps",
+                    "batch_size",
+                    "n_epochs",
+                    "learning_rate",
+                    "gamma",
+                    "gae_lambda",
+                    "clip_range",
+                    "ent_coef",
+                    "vf_coef",
+                    "max_grad_norm",
+                    "target_kl",
+                )
+            },
+        )
+        saved = {
+            "interface": contract,
+            "training_config": {
+                "schema_version": 1,
+                "torch_threads": 4,
+                "seed": cfg["seed"],
+                "ppo": {"policy_kwargs": {"net_arch": architecture}, "use_sde": False},
+            },
+        }
     original_steps = model.num_timesteps
+    env.training_step = original_steps
+    if env.curriculum:
+        env.reset(torch.ones(cfg["num_envs"], device=device, dtype=torch.bool))
     obs_stats = RunningObservation(normalizer, device)
     model.n_envs, model.n_steps = cfg["num_envs"], cfg["n_steps"]
     model.batch_size, model.n_epochs = cfg["batch_size"], cfg["n_epochs"]
@@ -79,6 +129,8 @@ def main():
         "task_config": cfg["task_config"],
         "variation": cfg["variation"],
     }
+    if cfg.get("action_control"):
+        training_config["action_control"] = cfg["action_control"]
     training_config["ppo"] = {
         **saved["training_config"]["ppo"],
         **{
@@ -106,7 +158,8 @@ def main():
         "interface": contract,
         "training_config": training_config,
         "migration": {
-            "source": str(source),
+            "source": str(source) if source else None,
+            "fresh_policy": source is None,
             "source_steps": original_steps,
             "physics": "MuJoCo Warp float32; new simulator episodes, not exact simulation/RNG continuation",
             "reset_bank": env.bank_manifest,
@@ -119,7 +172,8 @@ def main():
         },
     }
     shape = (cfg["n_steps"], cfg["num_envs"])
-    obs_buf = torch.empty((*shape, 60), device=device)
+    observation_size = stub.observation_space.shape[0]
+    obs_buf = torch.empty((*shape, observation_size), device=device)
     action_buf = torch.empty((*shape, 20), device=device)
     reward_buf, value_buf, logp_buf = [
         torch.empty(shape, device=device) for _ in range(3)
@@ -150,6 +204,8 @@ def main():
     save()
     write_json(args.output / "migration.json", manifest["migration"])
     rollout = 0
+    successes_by_start = {"full": 0, "near": 0}
+    episodes_by_start = {"full": 0, "near": 0}
     evaluation_process = None
     evaluation_path = None
     pending_evaluation = None
@@ -217,19 +273,23 @@ def main():
     try:
         while model.num_timesteps < cfg["target_global_timesteps"]:
             shaping_sums = torch.zeros(7, device=device)
+            clipped_action_sum = torch.zeros((), device=device)
             model.policy.set_training_mode(False)
-            model.policy.reset_noise(cfg["num_envs"])
+            if model.use_sde:
+                model.policy.reset_noise(cfg["num_envs"])
             for step in range(cfg["n_steps"]):
                 if (args.output.parent.parent / "stop.request").exists():
                     raise InterruptedError("stop_requested")
                 if time.time() - started > cfg["max_wall_s"]:
                     raise TimeoutError("GPU training wall budget exceeded")
-                if step % cfg["sde_sample_freq"] == 0:
+                if model.use_sde and step % cfg["sde_sample_freq"] == 0:
                     model.policy.reset_noise(cfg["num_envs"])
                 with torch.no_grad():
                     actions, values, logp = model.policy(observation)
+                    clipped_action_sum += (actions.abs() >= 1).float().mean()
                     obs_buf[step], action_buf[step] = observation, actions
                     value_buf[step], logp_buf[step] = values.flatten(), logp
+                    env.training_step = model.num_timesteps
                     raw_obs, rewards, terminated, truncated, info = env.step(actions)
                     if "tilt_rad" in info:
                         shaping_sums += torch.stack(
@@ -263,6 +323,9 @@ def main():
                             {
                                 "global_step": model.num_timesteps,
                                 "world": i,
+                                "reset_kind": "near"
+                                if int(info["reset_kinds"][i])
+                                else "full",
                                 "bank_index": int(info["bank_ids"][i]),
                                 "seed": int(env.bank_seeds[int(info["bank_ids"][i])]),
                                 "is_success": bool(info["success"][i]),
@@ -278,6 +341,11 @@ def main():
                                 stream.write(json.dumps(record) + "\n")
                         completed_episodes += len(records)
                         successes += sum(x["is_success"] for x in records)
+                        for record in records:
+                            episodes_by_start[record["reset_kind"]] += 1
+                            successes_by_start[record["reset_kind"]] += int(
+                                record["is_success"]
+                            )
                 model.num_timesteps += cfg["num_envs"]
                 if time.time() - last_heartbeat >= 5:
                     free, total = torch.cuda.mem_get_info()
@@ -295,6 +363,9 @@ def main():
                         num_envs=cfg["num_envs"],
                         completed_episodes=completed_episodes,
                         training_successes=successes,
+                        training_episodes_by_start=episodes_by_start,
+                        training_successes_by_start=successes_by_start,
+                        near_reset_probability=env.near_probability(),
                         transitions_per_second=(model.num_timesteps - original_steps)
                         / max(time.time() - wall_start, 0.001),
                         torch_gpu_allocated_bytes=torch.cuda.memory_allocated(),
@@ -329,6 +400,14 @@ def main():
                 "rollout": rollout,
                 "timesteps": model.num_timesteps,
                 "optimizer_steps": optimizer_steps(model),
+                "clipped_policy_action_fraction": float(
+                    clipped_action_sum / cfg["n_steps"]
+                ),
+                "near_reset_probability": env.near_probability(),
+                "policy_std_range": [
+                    float(model.policy.log_std.detach().exp().min()),
+                    float(model.policy.log_std.detach().exp().max()),
+                ],
                 "metrics_policy_value_kl": metrics,
                 "fps": (model.num_timesteps - original_steps)
                 / (time.time() - wall_start),

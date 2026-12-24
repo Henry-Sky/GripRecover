@@ -59,3 +59,21 @@ def tilt_cosine(quaternion, target_quaternion, up):
 def tilt_speed_squared(angular_velocity, up):
     vertical = sum(angular_velocity[..., i] * up[i] for i in range(3))
     return sum(angular_velocity[..., i] ** 2 for i in range(3)) - vertical**2
+
+
+def relative_rotation6d(current, target):
+    """First two columns of R_target R_current^T, invariant to quaternion signs."""
+    cw, cx, cy, cz = (current[..., i] for i in range(4))
+    tw, tx, ty, tz = (target[..., i] for i in range(4))
+    w = tw * cw + tx * cx + ty * cy + tz * cz
+    x = -tw * cx + tx * cw - ty * cz + tz * cy
+    y = -tw * cy + tx * cz + ty * cw - tz * cx
+    z = -tw * cz - tx * cy + ty * cx + tz * cw
+    return (
+        1 - 2 * (y * y + z * z),
+        2 * (x * y + w * z),
+        2 * (x * z - w * y),
+        2 * (x * y - w * z),
+        1 - 2 * (x * x + z * z),
+        2 * (y * z + w * x),
+    )

@@ -12,12 +12,14 @@ import yaml
 
 from griprecover.contacts.interfinger import pair_index
 from griprecover.envs.reorient_shaping import (
+    relative_rotation6d,
     task_without_rewards,
     tilt_cosine,
     tilt_speed_squared,
 )
 from griprecover.envs.rewards import reorient_reward_values
 from griprecover.envs.tasks import make_task
+from griprecover.policies.joint_delta import decode_delta, delta_scale
 from griprecover.robots.wuji import ROOT
 
 
@@ -46,6 +48,9 @@ class WarpReorientBatch:
         self.dt = env.hand.control_timestep
         self.substeps = env.hand.substeps
         self.task = env.reorient_config
+        self.action_control = config.get("action_control")
+        self.curriculum = config.get("curriculum")
+        self.training_step = 0
         self.hold = env.config["hold"]
         self.generator = torch.Generator(device=device).manual_seed(config["seed"])
         self.wp_device = wp.get_device(device)
@@ -78,6 +83,16 @@ class WarpReorientBatch:
             for k in ("qpos", "qvel", "qacc_warmstart", "ctrl", "state", "target")
         }
         self.bank_seeds = loaded["seed"]
+        self.bank_kinds = self.tensor(
+            loaded["kind"] if "kind" in loaded else np.zeros(len(self.bank_seeds)),
+            torch.long,
+        )
+        self.full_ids = (self.bank_kinds == 0).nonzero().flatten()
+        self.near_ids = (self.bank_kinds == 1).nonzero().flatten()
+        if not len(self.full_ids) or (self.curriculum and not len(self.near_ids)):
+            raise ValueError(
+                "Curriculum requires both full and verified near-goal states"
+            )
         self.q_indices = self.tensor(env.hand.qpos_indices, torch.long)
         self.v_indices = self.tensor(env.hand.qvel_indices, torch.long)
         self.actuator_ids = self.tensor(env.hand.actuator_ids, torch.long)
@@ -156,17 +171,48 @@ class WarpReorientBatch:
         mjw.contact_force(self.model, self.data, self.contact_ids, False, self.forces)
 
     @torch.no_grad()
+    def near_probability(self):
+        probability = 0.0
+        for stage in (self.curriculum or {}).get("schedule", []):
+            if self.training_step >= stage["from_step"]:
+                probability = stage["near_probability"]
+        if not 0 <= probability <= 1:
+            raise ValueError("Invalid near-goal sampling probability")
+        return probability
+
+    def sample_bank_ids(self, number):
+        ids = self.full_ids[
+            torch.randint(
+                len(self.full_ids),
+                (number,),
+                generator=self.generator,
+                device=self.device,
+            )
+        ]
+        probability = self.near_probability()
+        if probability:
+            near = self.near_ids[
+                torch.randint(
+                    len(self.near_ids),
+                    (number,),
+                    generator=self.generator,
+                    device=self.device,
+                )
+            ]
+            mask = (
+                torch.rand(number, generator=self.generator, device=self.device)
+                < probability
+            )
+            ids = torch.where(mask, near, ids)
+        return ids
+
+    @torch.no_grad()
     def reset(self, mask, bank_ids=None):
         number = int(mask.sum())
         if not number:
             return
         ids = (
-            torch.randint(
-                len(self.bank["qpos"]),
-                (number,),
-                generator=self.generator,
-                device=self.device,
-            )
+            self.sample_bank_ids(number)
             if bank_ids is None
             else self.tensor(bank_ids, torch.long)
         )
@@ -183,7 +229,14 @@ class WarpReorientBatch:
         self.elapsed[mask] = 0
         self.stable_steps[mask] = 0
         self.episode_returns[mask] = 0
-        self.previous_action[mask] = self.reference_action
+        self.previous_action[mask] = (
+            2
+            * (self.views["ctrl"][mask][:, self.actuator_ids] - self.lower)
+            / (self.upper - self.lower)
+            - 1
+            if self.action_control
+            else self.reference_action
+        )
         with wp.ScopedStream(self.stream):
             mjw.forward(self.model, self.data)
             mjw.contact_force(
@@ -311,14 +364,46 @@ class WarpReorientBatch:
                 grasp_valid=(~failed)
                 & (fingers >= self.hold["required_contact_fingers"]),
             )
-        return torch.cat((state, self.target), -1), info
+        pieces = [state, self.target]
+        if self.action_control:
+            pieces.append(
+                2
+                * (v["ctrl"][:, self.actuator_ids] - self.lower)
+                / (self.upper - self.lower)
+                - 1
+            )
+            pieces.append(
+                torch.stack(
+                    relative_rotation6d(
+                        quaternion / quaternion.norm(dim=-1, keepdim=True),
+                        self.target[:, 3:]
+                        / self.target[:, 3:].norm(dim=-1, keepdim=True),
+                    ),
+                    -1,
+                ).clamp(-1, 1)
+            )
+        return torch.cat(pieces, -1), info
 
     @torch.no_grad()
     def step(self, actions, *, auto_reset=True):
         executed = actions.clamp(-1, 1)
-        self.views["ctrl"][:, self.actuator_ids] = self.lower + (executed + 1) * 0.5 * (
-            self.upper - self.lower
-        )
+        if self.action_control:
+            targets = decode_delta(
+                executed,
+                self.views["ctrl"][:, self.actuator_ids],
+                self.views["qpos"][:, self.q_indices],
+                self.lower,
+                self.upper,
+                delta_scale(self.previous_error, self.action_control, clip=torch.clamp)[
+                    :, None
+                ],
+                self.action_control,
+                clip=torch.clamp,
+            )
+            executed = 2 * (targets - self.lower) / (self.upper - self.lower) - 1
+        else:
+            targets = self.lower + (executed + 1) * 0.5 * (self.upper - self.lower)
+        self.views["ctrl"][:, self.actuator_ids] = targets
         with wp.ScopedStream(self.stream):
             wp.capture_launch(self.graph)
         self.elapsed += 1
@@ -370,6 +455,7 @@ class WarpReorientBatch:
             episode_return=self.episode_returns.clone(),
             episode_length=self.elapsed.clone(),
             bank_ids=self.bank_ids.clone(),
+            reset_kinds=self.bank_kinds[self.bank_ids].clone(),
             terminal_observation=observation,
         )
         done = terminated | truncated

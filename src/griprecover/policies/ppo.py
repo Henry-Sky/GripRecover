@@ -27,6 +27,11 @@ def policy_observation(
     """B0 input: 53 state values then 7 target values, without contact features."""
     goal = observation.get("rotation_goal", observation["target_pose"])
     pieces = [observation["state"], goal]
+    if "commanded_targets" in observation:
+        if world_model is not None:
+            raise ValueError("Incremental world-model observations are not implemented")
+        pieces.append(observation["commanded_targets"])
+        pieces.append(observation["relative_rotation6d"])
     if world_model is not None:
         pieces.append(world_model.features(observation["state"], reference_action))
     return np.concatenate(pieces).astype(np.float32)
@@ -40,6 +45,7 @@ class PPOObservation(gym.ObservationWrapper):
         self.reset_seed = reset_seed
         self.world_model = world_model
         size = 62 if "rotation_goal" in env.observation_space.spaces else 60
+        size += 26 if "commanded_targets" in env.observation_space.spaces else 0
         size += 13 if world_model is not None else 0
         self.observation_space = spaces.Box(-np.inf, np.inf, (size,), dtype=np.float32)
 
@@ -84,6 +90,16 @@ def interface_contract(env: ReorientEnv, world_model=None) -> dict:
     if "rotation_goal" in env.observation_space.spaces:
         result["observation"]["fields"] = ["state", "rotation_goal"]
         result["observation"]["dimensions"] = [53, 9]
+    if hasattr(env, "action_control"):
+        result["schema_version"] = 2
+        result["observation"]["fields"].append("commanded_targets")
+        result["observation"]["dimensions"].append(20)
+        result["observation"]["fields"].append("relative_rotation6d")
+        result["observation"]["dimensions"].append(6)
+        result["action"] = (
+            "20 normalized joint-target increments; executed_action records normalized absolute targets"
+        )
+        result["action_decoder"] = env.action_control
     if world_model is not None:
         result["prediction_features"] = {
             "dimension": 13,

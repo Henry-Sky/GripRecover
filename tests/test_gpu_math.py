@@ -188,3 +188,38 @@ def test_one_tensor_ppo_update_matches_sb3(tmp_path):
             value, clone.policy.state_dict()[key], atol=2e-5, rtol=2e-5
         )
     vec.close()
+
+
+def test_standard_gaussian_update_respects_explicit_noise_bounds():
+    torch.set_num_threads(1)
+    vec = DummyVecEnv([DummyTask])
+    model = PPO("MlpPolicy", vec, n_steps=8, batch_size=8, n_epochs=1, use_sde=False)
+    observations = torch.randn(8, 1, 60)
+    with torch.no_grad():
+        actions, values, logp = model.policy(observations.flatten(0, 1))
+    values = values.reshape(8, 1)
+    adv = torch.randn(8, 1)
+    optimize(
+        model,
+        (
+            observations,
+            actions.reshape(8, 1, 20),
+            logp.reshape(8, 1),
+            values,
+            adv,
+            values + adv,
+        ),
+        dict(
+            n_epochs=1,
+            batch_size=8,
+            target_kl=0.02,
+            clip_range=0.2,
+            vf_coef=0.5,
+            ent_coef=0.001,
+            max_grad_norm=0.5,
+            std_bounds=[0.05, 0.35],
+        ),
+    )
+    assert bool((model.policy.log_std.exp() <= 0.350001).all())
+    assert bool((model.policy.log_std.exp() >= 0.049999).all())
+    vec.close()
