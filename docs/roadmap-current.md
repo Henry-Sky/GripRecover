@@ -37,6 +37,8 @@ Reorient 在本次普通/辅助两组均为0/3；Hold 两组均3/3，Rotate 两�
 
 最新用户已授权中断CPU长训练，迁移到GPU仿真与GPU PPO继续90° Reorient。CPU队列 `outputs/reorient90_adaptive_v2` 已停止，完整源checkpoint为9437184；GPU学习/恢复验证已推进至10223616并通过Mac回放。正式配置为512环境、目标50331648全局步，执行队列为 Pod `outputs/reorient90_gpu`，详见 [GPU迁移记录](gpu-migration.md)。这是普通PPO后端迁移，不是世界模型组；3°/1秒成功条件保持不变，有限2048初态库的采样变化单独记录。
 
+后续用户授权微调异指碰撞和水平倾角稳定奖励。原GPU队列已在完整41943040 checkpoint后停止，新奖励验证推进至42467328并通过Mac回放。当前配置为 `configs/training/reorient90_gpu_shaping_v1.yaml`，新队列 `outputs/reorient90_gpu_shaping_v1`，原全局50331648预算和成功条件不变。具体奖惩、验证与开发诊断见 [奖励微调记录](reorient-reward-shaping.md)；短验证仍0/4成功，不能宣称效果提升。
+
 提高正常任务成功率、扩展可达目标、正式验证/测试划分与至少三个训练种子、GPU 物理及吞吐、局部接触失稳、扰动增强基线、接触向量/图世界模型、模型辅助规划/想象训练、恢复与任务续接、公平消融、泛化与论文材料。
 
 ## 验收与交付

@@ -20,7 +20,7 @@ sde_sample_freq: 32
 contacts_per_world: 128
 constraints_per_world: 512
 reset_bank: outputs/reorient90_reset_bank
-source_checkpoint: outputs/reorient90_gpu/reorient_gpu_ppo/attempt_1/checkpoints/step_41943040
+source_checkpoint: outputs/gpu_shaping_smoke
 target_global_timesteps: 50331648
 checkpoint_every_timesteps: 1048576
 evaluation_seeds:
