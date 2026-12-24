@@ -64,6 +64,36 @@ def test_parallel_budget_counts_all_environments(tmp_path):
     assert not (tmp_path / "bad").exists()
 
 
+def test_sde_warm_start_preserves_mean_then_trains_and_resumes(tmp_path):
+    import torch
+    from stable_baselines3 import PPO
+
+    cfg = yaml.safe_load((ROOT / "configs/training/ppo_smoke.yaml").read_text())
+    cfg.update(total_timesteps=32, checkpoint_every_timesteps=16)
+    cfg["ppo"].update(n_steps=16, batch_size=16, n_epochs=1)
+    source = tmp_path / "source"
+    train_ppo(cfg, source)
+    cfg.update(
+        warm_start=str(source),
+        development_evaluation={"seed": 0, "every_timesteps": 16},
+    )
+    cfg["ppo"].update(use_sde=True, sde_sample_freq=8, gamma=0.999)
+    run = tmp_path / "continued"
+    result = train_ppo(cfg, run)
+    assert result["warm_start"]["previous_steps"] == 32
+    assert result["previous_timesteps"] == 0
+    assert result["previous_optimizer_steps"] == 0
+    old = PPO.load(source / "model.zip", device="cpu")
+    initial = PPO.load(run / "checkpoints/step_0/model.zip", device="cpu")
+    for name, value in old.policy.state_dict().items():
+        if name != "log_std":
+            assert torch.equal(value, initial.policy.state_dict()[name])
+    assert initial.use_sde and initial.policy.log_std.ndim == 2
+    resumed = train_ppo(cfg, tmp_path / "resumed", timesteps=16, resume=run)
+    assert resumed["previous_timesteps"] == 32 and resumed["num_timesteps"] == 48
+    assert resumed["previous_optimizer_steps"] == result["optimizer_steps"]
+
+
 def test_benchmark_selection_uses_measured_throughput_and_avoids_extra_processes():
     assert (
         choose_parallelism(

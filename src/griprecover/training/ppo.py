@@ -119,9 +119,8 @@ class TrainingAudit(BaseCallback):
                 raise FloatingPointError("Numerical warning in development evaluation")
             if terminated or truncated:
                 break
-        checkpoint = self.directory / "checkpoints" / f"step_{self.num_timesteps}"
-        checkpoint.mkdir(parents=True, exist_ok=False)
-        save_bundle(checkpoint, self.model, normalizer, self.manifest)
+        self._checkpoint()
+        checkpoint = Path(self.last_checkpoint)
         row = {
             "timesteps": self.num_timesteps,
             "goal_seed": self.cfg["development_evaluation"]["seed"],
@@ -134,6 +133,7 @@ class TrainingAudit(BaseCallback):
             "min_orientation_error_rad": minimum_error,
             "final_orientation_error_rad": info["orientation_error_rad"],
             "max_stable_duration_s": max_stable,
+            "net_rotation_rad": info.get("net_rotation_rad"),
             "checkpoint": str(checkpoint),
         }
         self.evaluations.append(row)
@@ -257,11 +257,44 @@ def train_ppo(
             manifest["world_model_source"] = str(wm_source)
         audit = TrainingAudit(cfg, directory, manifest, world_model)
         if resume is None:
-            normalizer = VecNormalize(
-                vector, gamma=ppo["gamma"], **cfg["normalization"]
-            )
-            model = PPO("MlpPolicy", normalizer, seed=cfg["seed"], device="cpu", **ppo)
-            initialize_actor(model, env, initialization)
+            if cfg.get("warm_start"):
+                source = ROOT / cfg["warm_start"]
+                old_model, normalizer, old_manifest = load_bundle(
+                    source, vector, contract, training=True
+                )
+                normalizer.gamma = ppo["gamma"]
+                model = PPO(
+                    "MlpPolicy", normalizer, seed=cfg["seed"], device="cpu", **ppo
+                )
+                weights = old_model.policy.state_dict()
+                current = model.policy.state_dict()
+                # Distribution changes need a new noise parameter and optimizer;
+                # all actor/critic weights and observation statistics are retained.
+                if weights.keys() != current.keys() or any(
+                    weights[k].shape != current[k].shape
+                    for k in weights
+                    if k != "log_std"
+                ):
+                    raise ValueError("Warm-start actor/critic architecture differs")
+                transferred = {k: v for k, v in weights.items() if k != "log_std"}
+                model.policy.load_state_dict(transferred, strict=False)
+                report["warm_start"] = {
+                    "source": str(source),
+                    "previous_steps": old_manifest["num_timesteps"],
+                    "files": old_manifest["files"],
+                    "optimizer": "new; exploration distribution changed",
+                    "transferred_tensors": len(transferred),
+                }
+                manifest["warm_start"] = report["warm_start"]
+                del old_model
+            else:
+                normalizer = VecNormalize(
+                    vector, gamma=ppo["gamma"], **cfg["normalization"]
+                )
+                model = PPO(
+                    "MlpPolicy", normalizer, seed=cfg["seed"], device="cpu", **ppo
+                )
+                initialize_actor(model, env, initialization)
         else:
             model, normalizer, previous = load_bundle(
                 Path(resume), vector, contract, training=True

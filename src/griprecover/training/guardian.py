@@ -145,6 +145,11 @@ def job_config(plan, task, method, count):
         }
     )
     cfg["ppo"]["policy_kwargs"]["log_std_init"] = -2.120263536200091
+    cfg["ppo"].update(plan.get("ppo_overrides", {}))
+    if plan.get("warm_start_root"):
+        cfg["warm_start"] = f"{plan['warm_start_root']}/{task}_{method}/attempt_1"
+    if plan.get("development_evaluation"):
+        cfg["development_evaluation"] = plan["development_evaluation"]
     if method == "wm_ppo":
         cfg["world_model"] = plan["world_model"]
     return cfg

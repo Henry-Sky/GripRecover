@@ -25,6 +25,9 @@ def main() -> None:
     )
     parser.add_argument("--variation", default="nominal")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument(
+        "--goal-style", choices=("outline", "solid", "hidden"), default="outline"
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--demo", action="store_true", help="Automatically sweep joints")
     mode.add_argument("--static", action="store_true", help="Lock the initial pose")
@@ -76,7 +79,7 @@ def main() -> None:
             f"{args.task.capitalize()} {args.object}/{args.variation}: {info['contact_fingers']} fingers in contact. G: restore grasp."
         )
         if args.task == "reorient":
-            print("Cyan translucent box: target pose.")
+            print("One physical cube. Cyan outline: target pose. T: show/hide target.")
         if args.replay:
             from griprecover.policies.reorient_replay import ReorientReplay
 
@@ -95,10 +98,14 @@ def main() -> None:
         hand = WujiHand()
         static_targets = hand.home
     reset_requested = threading.Event()
+    goal_toggle_requested = threading.Event()
+    goal_visible = args.goal_style != "hidden"
 
     def on_key(key: int) -> None:
         if key == ord("G"):
             reset_requested.set()
+        elif key == ord("T"):
+            goal_toggle_requested.set()
 
     if not (args.demo or args.static or args.replay or args.checkpoint):
         print(
@@ -124,6 +131,9 @@ def main() -> None:
             elapsed = time.monotonic() - start
             if args.seconds and elapsed >= args.seconds:
                 break
+            if goal_toggle_requested.is_set():
+                goal_visible = not goal_visible
+                goal_toggle_requested.clear()
             if reset_requested.is_set():
                 if env is not None:
                     observation, _ = env.reset(seed=args.seed)
@@ -157,11 +167,17 @@ def main() -> None:
             else:
                 hand.step()
             if args.task == "reorient":
-                from griprecover.visualization import add_goal_box
+                from griprecover.visualization import add_goal_box, add_goal_outline
 
                 with viewer.lock():
                     viewer.user_scn.ngeom = 0
-                    add_goal_box(viewer.user_scn, env)
+                    if goal_visible:
+                        draw = (
+                            add_goal_box
+                            if args.goal_style == "solid"
+                            else add_goal_outline
+                        )
+                        draw(viewer.user_scn, env)
             viewer.sync()
             deadline += hand.control_timestep
             remaining = deadline - time.monotonic()
