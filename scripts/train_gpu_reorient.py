@@ -118,6 +118,7 @@ def main():
     obs_stats = RunningObservation(normalizer, device)
     model.n_envs, model.n_steps = cfg["num_envs"], cfg["n_steps"]
     model.batch_size, model.n_epochs = cfg["batch_size"], cfg["n_epochs"]
+    model.target_kl = cfg["target_kl"]
     for group in model.policy.optimizer.param_groups:
         if not cfg.get("adaptive_kl") or source is None:
             group["lr"] = cfg["learning_rate"]
