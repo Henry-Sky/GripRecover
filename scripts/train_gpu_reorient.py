@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import time
+from collections import deque
 from pathlib import Path
 
 import numpy as np
@@ -25,6 +26,7 @@ from griprecover.policies.ppo import (
 )
 from griprecover.robots.wuji import ROOT
 from griprecover.training.gpu_ppo import RunningObservation, advantages, optimize
+from griprecover.training.precision import checkpoint_due, rank, summarize
 from griprecover.training.runtime import write_json
 
 
@@ -211,9 +213,11 @@ def main():
     rollout = 0
     successes_by_start = {"full": 0, "near": 0}
     episodes_by_start = {"full": 0, "near": 0}
+    if cfg.get("reset_mix") is not None:
+        successes_by_start["stalled"] = episodes_by_start["stalled"] = 0
     evaluation_process = None
     evaluation_path = None
-    pending_evaluation = None
+    pending_evaluations = deque()
     evaluation_config = args.output / "development.yaml"
     evaluation_config.write_text(
         yaml.safe_dump(
@@ -227,7 +231,7 @@ def main():
     )
 
     def poll_evaluation():
-        nonlocal evaluation_process, evaluation_path, pending_evaluation
+        nonlocal evaluation_process, evaluation_path
         if evaluation_process is not None and evaluation_process.poll() is not None:
             if evaluation_process.returncode:
                 raise RuntimeError("CPU checkpoint development replay failed")
@@ -248,10 +252,20 @@ def main():
                 if any(x["reset_valid"] for x in episodes)
                 else None,
             }
+            if cfg.get("evaluation_directions"):
+                item = summarize(
+                    evaluated, cfg["evaluation_seeds"], cfg["evaluation_directions"]
+                )
+                progress["latest_evaluation"]["metrics"] = item
+                best_path = args.output / "best-checkpoint.json"
+                previous = (
+                    json.loads(best_path.read_text()) if best_path.exists() else None
+                )
+                if previous is None or rank(item) > rank(previous):
+                    write_json(best_path, item)
             evaluation_process = None
-        if evaluation_process is None and pending_evaluation is not None:
-            checkpoint = pending_evaluation
-            pending_evaluation = None
+        if evaluation_process is None and pending_evaluations:
+            checkpoint = pending_evaluations.popleft()
             evaluation_path = args.output / f"development-{checkpoint.name}.json"
             environment = os.environ.copy()
             environment["CUDA_VISIBLE_DEVICES"] = ""
@@ -355,11 +369,16 @@ def main():
                             {
                                 "global_step": model.num_timesteps,
                                 "world": i,
-                                "reset_kind": "near"
-                                if int(info["reset_kinds"][i])
-                                else "full",
+                                "reset_kind": ("full", "near", "stalled")[
+                                    int(info["reset_kinds"][i])
+                                ],
                                 "bank_index": int(info["bank_ids"][i]),
                                 "seed": int(env.bank_seeds[int(info["bank_ids"][i])]),
+                                "target_direction": int(
+                                    env.bank_directions[int(info["bank_ids"][i])]
+                                )
+                                if env.bank_directions is not None
+                                else None,
                                 "is_success": bool(info["success"][i]),
                                 "failed": bool(info["failed"][i]),
                                 "truncated": bool(truncated[i]),
@@ -445,8 +464,16 @@ def main():
                 not bool(torch.isfinite(v).all()) for v in model.policy.parameters()
             ):
                 raise FloatingPointError("Nonfinite GPU PPO parameters")
-            if model.num_timesteps % cfg["checkpoint_every_timesteps"] == 0:
-                pending_evaluation = save()
+            if checkpoint_due(
+                model.num_timesteps,
+                int(Path(last_checkpoint).name.split("_")[-1]),
+                cfg["checkpoint_every_timesteps"],
+            ):
+                if len(pending_evaluations) >= 8:
+                    raise RuntimeError(
+                        "Development evaluator cannot keep up; bounded backlog exceeded"
+                    )
+                pending_evaluations.append(save())
             poll_evaluation()
             record = {
                 "rollout": rollout,
@@ -457,6 +484,7 @@ def main():
                     clipped_action_sum / cfg["n_steps"]
                 ),
                 "near_reset_probability": env.near_probability(),
+                "task_metrics_scope": "All sampled start types; canonical performance uses full-start CPU evaluation",
                 "policy_std_range": [
                     float(model.policy.log_std.detach().exp().min()),
                     float(model.policy.log_std.detach().exp().max()),
@@ -518,9 +546,9 @@ def main():
         save()
         obs_stats.export(normalizer)
         save_bundle(args.output, model, normalizer, manifest)
-        if evaluation_process is not None:
-            evaluation_process.wait(timeout=180)
-            pending_evaluation = None
+        while evaluation_process is not None or pending_evaluations:
+            if evaluation_process is not None:
+                evaluation_process.wait(timeout=cfg.get("evaluation_wait_s", 600))
             poll_evaluation()
         result = {
             "complete": True,

@@ -1,0 +1,81 @@
+schema_version: 1
+task: reorient
+task_config: configs/tasks/reorient90_precision_v1.yaml
+variation: nominal
+seed: 23
+device: cuda:1
+num_envs: 512
+n_steps: 128
+batch_size: 8192
+n_epochs: 5
+learning_rate: 0.0001
+gamma: 0.999
+gae_lambda: 0.98
+clip_range: 0.2
+ent_coef: 0.001
+vf_coef: 0.5
+max_grad_norm: 0.5
+target_kl: 0.01
+adaptive_kl:
+  target: 0.01
+  min_lr: 1.0e-05
+  max_lr: 0.0001
+sde_sample_freq: 32
+contacts_per_world: 128
+constraints_per_world: 512
+reset_bank: outputs/reorient90_precision_bank_v2
+source_checkpoint: outputs/reorient90_angle_priority_large_v1/reorient_gpu_ppo/attempt_1/checkpoints/step_116883456
+target_global_timesteps: 121929728
+checkpoint_every_timesteps: 1048576
+evaluation_seeds:
+- 0
+- 1000
+- 1001
+- 1002
+max_wall_s: 43200
+max_gpu_allocated_gib: 24
+validation_report: outputs/reorient90_precision_v1/validation/c_curriculum/validation.json
+final_evaluation_seeds:
+- 23000
+- 23001
+- 23002
+- 23003
+- 23004
+- 23005
+- 23006
+- 23007
+- 23008
+- 23009
+allow_reward_transfer: true
+required_completed_run: outputs/reorient90_angle_priority_large_v1
+std_bounds:
+- 0.05
+- 0.35
+new_policy:
+  net_arch:
+  - 256
+  - 256
+  - 256
+  activation: elu
+  initial_std: 0.2
+action_control:
+  mode: joint_delta_v1
+  near_step_rad: 0.015
+  far_step_rad: 0.06
+  near_error_deg: 10.0
+  far_error_deg: 40.0
+  max_lead_rad: 0.35
+curriculum:
+  settle_s: 1.0
+  max_near_error_deg: 25.0
+  minimum_near_states: 256
+  schedule:
+  - from_step: 0
+    near_probability: 0.0
+required_completed_timesteps: 116883456
+evaluation_wait_s: 900
+balance_reset_directions: true
+reset_mix:
+  full: 0.5
+  near: 0.3
+  stalled: 0.2

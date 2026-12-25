@@ -46,6 +46,13 @@ def reorient_reward_values(
             * clip(progress / dt / adaptive["target_speed_rad_s"], -1, 1)
         )
         settling_penalty = adaptive["settle_speed_gain"] * (1 - far) * angular_speed**2
+        precision = (shaping or {}).get("precision")
+        if precision:
+            inner, outer = np.deg2rad(precision["settle_range_deg"])
+            blend = clip((error - inner) / (outer - inner), 0, 1)
+            gate = 1 - blend * blend * (3 - 2 * blend)
+            excess = clip(angular_speed - precision["angular_deadband_rad_s"], 0, None)
+            settling_penalty = adaptive["settle_speed_gain"] * gate * excess**2
     terms = {
         "progress": progress_gain * progress,
         "error": -weights["orientation_error"] * error,
@@ -64,7 +71,7 @@ def reorient_reward_values(
             & (grasp_valid == 1)
             & (failed == 0)
         )
-        if shaping["version"] == 3:
+        if shaping["version"] == 3 or shaping.get("precision"):
             level = level & (stable == 1)
         terms.update(
             interfinger_collision=-shaping["collision_penalty"]
@@ -75,6 +82,17 @@ def reorient_reward_values(
             * clip(tilt_speed_sq / shaping["tilt_speed_scale_rad_s"] ** 2, 0, 1),
             level_near_goal=shaping["level_bonus"] * level,
         )
+        if shaping.get("precision"):
+            precision_cost = 0.0
+            for scale, weight in zip(
+                shaping["precision"]["scales_deg"],
+                shaping["precision"]["weights"],
+                strict=True,
+            ):
+                scaled = error / np.deg2rad(scale)
+                smooth = scaled.tanh() if hasattr(scaled, "tanh") else np.tanh(scaled)
+                precision_cost = precision_cost - weight * smooth
+            terms["precision"] = precision_cost
         if shaping["version"] >= 2:
             if position_error is None or contact_fingers is None:
                 raise ValueError("Contact/position reward requires measured inputs")

@@ -14,6 +14,24 @@ def validate_shaping(config):
         return
     if config["version"] not in (1, 2, 3):
         raise ValueError("Unsupported Reorient shaping version")
+    if config.get("precision"):
+        precision = config["precision"]
+        scales, weights = precision["scales_deg"], precision["weights"]
+        inner, outer = precision["settle_range_deg"]
+        if (
+            len(scales) != len(weights)
+            or not scales
+            or not np.isfinite(scales).all()
+            or min(scales) <= 0
+            or not np.isfinite(weights).all()
+            or min(weights) < 0
+            or not 0 < inner < outer
+            or not np.isfinite(
+                [inner, outer, precision["angular_deadband_rad_s"]]
+            ).all()
+            or precision["angular_deadband_rad_s"] < 0
+        ):
+            raise ValueError("Invalid precision shaping configuration")
     for key in (
         "collision_force_scale_n",
         "tilt_scale_deg",

@@ -184,6 +184,11 @@ def main():
     try:
         for job in plan["pilots"]:
             run_job(job["name"], ROOT / job["config"])
+        if plan.get("precision_selection"):
+            from griprecover.training.precision_queue import continue_precision
+
+            continue_precision(directory, plan, run_job, publish)
+            return
         if not plan.get("main_config"):
             summary = {
                 "scope": "Equal-budget single-training-seed development comparison; no automatic long continuation",

@@ -50,6 +50,7 @@ class WarpReorientBatch:
         self.task = env.reorient_config
         self.action_control = config.get("action_control")
         self.curriculum = config.get("curriculum")
+        self.reset_mix = config.get("reset_mix")
         self.training_step = 0
         self.hold = env.config["hold"]
         self.generator = torch.Generator(device=device).manual_seed(config["seed"])
@@ -86,6 +87,49 @@ class WarpReorientBatch:
         )
         self.full_ids = (self.bank_kinds == 0).nonzero().flatten()
         self.near_ids = (self.bank_kinds == 1).nonzero().flatten()
+        self.stalled_ids = (self.bank_kinds == 2).nonzero().flatten()
+        self.bank_directions = (
+            self.tensor(loaded["direction"], torch.long)
+            if "direction" in loaded
+            else None
+        )
+        self.full_positive_probability = None
+        if self.reset_mix is not None:
+            if (
+                set(self.reset_mix) != {"full", "near", "stalled"}
+                or any(v < 0 or not np.isfinite(v) for v in self.reset_mix.values())
+                or not np.isclose(sum(self.reset_mix.values()), 1)
+                or self.reset_mix["full"] < 0.5
+            ):
+                raise ValueError("Invalid precision reset mixture")
+            for key, ids in zip(
+                ("full", "near", "stalled"),
+                (self.full_ids, self.near_ids, self.stalled_ids),
+                strict=True,
+            ):
+                if self.reset_mix[key] and not len(ids):
+                    raise ValueError(f"No audited states for reset group: {key}")
+            if config.get("balance_reset_directions"):
+                if self.bank_directions is None:
+                    raise ValueError(
+                        "Direction balancing requires audited direction labels"
+                    )
+                auxiliary_positive = sum(
+                    self.reset_mix[key]
+                    * float((self.bank_directions[ids] > 0).float().mean())
+                    for key, ids in (
+                        ("near", self.near_ids),
+                        ("stalled", self.stalled_ids),
+                    )
+                    if self.reset_mix[key]
+                )
+                self.full_positive_probability = (
+                    0.5 - auxiliary_positive
+                ) / self.reset_mix["full"]
+                if not 0 <= self.full_positive_probability <= 1:
+                    raise ValueError(
+                        "Cannot balance directions with this reset mixture"
+                    )
         if not len(self.full_ids) or (self.curriculum and not len(self.near_ids)):
             raise ValueError(
                 "Curriculum requires both full and verified near-goal states"
@@ -169,6 +213,8 @@ class WarpReorientBatch:
 
     @torch.no_grad()
     def near_probability(self):
+        if self.reset_mix is not None:
+            return self.reset_mix["near"] + self.reset_mix["stalled"]
         probability = 0.0
         for stage in (self.curriculum or {}).get("schedule", []):
             if self.training_step >= stage["from_step"]:
@@ -178,6 +224,54 @@ class WarpReorientBatch:
         return probability
 
     def sample_bank_ids(self, number):
+        if self.reset_mix is not None:
+            groups = torch.multinomial(
+                self.tensor([self.reset_mix[k] for k in ("full", "near", "stalled")]),
+                number,
+                replacement=True,
+                generator=self.generator,
+            )
+            ids = torch.empty(number, device=self.device, dtype=torch.long)
+            for kind, pool in enumerate(
+                (self.full_ids, self.near_ids, self.stalled_ids)
+            ):
+                mask = groups == kind
+                size = int(mask.sum())
+                if size:
+                    ids[mask] = pool[
+                        torch.randint(
+                            len(pool),
+                            (size,),
+                            generator=self.generator,
+                            device=self.device,
+                        )
+                    ]
+                    if kind == 0 and self.full_positive_probability is not None:
+                        chosen_positive = (
+                            torch.rand(
+                                size, generator=self.generator, device=self.device
+                            )
+                            < self.full_positive_probability
+                        )
+                        full_choices = ids[mask]
+                        for sign, which in (
+                            (1, chosen_positive),
+                            (-1, ~chosen_positive),
+                        ):
+                            candidates = self.full_ids[
+                                self.bank_directions[self.full_ids] == sign
+                            ]
+                            amount = int(which.sum())
+                            full_choices[which] = candidates[
+                                torch.randint(
+                                    len(candidates),
+                                    (amount,),
+                                    generator=self.generator,
+                                    device=self.device,
+                                )
+                            ]
+                        ids[mask] = full_choices
+            return ids
         ids = self.full_ids[
             torch.randint(
                 len(self.full_ids),

@@ -62,6 +62,11 @@ def main():
                 Path("scripts/watch_training_memory.py"),
                 Path("scripts/prepare_angle_continuation.py"),
                 Path("src/griprecover/training/angle_continuation.py"),
+                Path("src/griprecover/training/precision.py"),
+                Path("src/griprecover/training/precision_queue.py"),
+                Path("scripts/prepare_precision_bank.py"),
+                Path("scripts/prepare_precision_experiment.py"),
+                Path("scripts/validate_precision_training.py"),
                 Path(cfg["task_config"]),
                 Path("configs/tasks/hold.yaml"),
                 Path("configs/grasps/wuji_cube.yaml"),
@@ -126,7 +131,12 @@ def main():
                 if "kind" in bank_file
                 else np.array([], dtype=int)
             )
-        test_ids = np.concatenate((np.arange(4), near_ids))
+            stalled_ids = (
+                np.flatnonzero(bank_file["kind"] == 2)[:4]
+                if "kind" in bank_file
+                else np.array([], dtype=int)
+            )
+        test_ids = np.concatenate((np.arange(4), near_ids, stalled_ids))
         count = len(test_ids)
         gpu = WarpReorientBatch(
             cfg,
@@ -224,6 +234,7 @@ def main():
                             if "object_contact" in ci["reward_terms"]
                             else ()
                         ),
+                        *(("precision",) if "precision" in ci["reward_terms"] else ()),
                     ):
                         assert (
                             abs(
@@ -251,7 +262,11 @@ def main():
         )
         assert bool(trunc.all()) and not bool(term.any())
         result["timeout_semantics"] = True
-        result["full_and_near_initials_validated"] = {"full": 4, "near": len(near_ids)}
+        result["full_and_near_initials_validated"] = {
+            "full": 4,
+            "near": len(near_ids),
+            "stalled": len(stalled_ids),
+        }
         gpu.close()
         for e in cpu:
             e.close()
@@ -269,6 +284,15 @@ def main():
             action = gpu.reference_action.expand(count, -1)
             for _ in range(8):
                 gpu.step(action)
+            if cfg.get("reset_mix") is not None and count == cfg["num_envs"]:
+                for start in range(0, len(gpu.bank_seeds), count):
+                    bank_ids = np.arange(start, min(start + count, len(gpu.bank_seeds)))
+                    bank_ids = np.pad(bank_ids, (0, count - len(bank_ids)), mode="edge")
+                    gpu.reset(
+                        torch.ones(count, device=cfg["device"], dtype=torch.bool),
+                        bank_ids=bank_ids,
+                    )
+                result["all_bank_resets_checked"] = len(gpu.bank_seeds)
             torch.cuda.synchronize()
             started = time.perf_counter()
             for _ in range(64):

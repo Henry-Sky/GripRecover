@@ -155,6 +155,7 @@ def main():
     jobs = [(i, seed) for i in range(len(checkpoints)) for seed in sorted(seeds)]
     audits, samples = [], []
     counts = dict.fromkeys(BUCKETS, 0)
+    pools = {(bucket, sign): [] for bucket in BUCKETS for sign in (-1, 1)}
     with concurrent.futures.ProcessPoolExecutor(
         max_workers=args.workers,
         mp_context=multiprocessing.get_context("spawn"),
@@ -165,8 +166,9 @@ def main():
             audits.append(audit)
             for row in found:
                 bucket = row["bucket"]
-                if counts[bucket] < 512:
-                    samples.append(row)
+                pool = pools[bucket, row["target_direction"]]
+                if len(pool) < 512:
+                    pool.append(row)
                     counts[bucket] += 1
             write_json(
                 args.output / "progress.json",
@@ -177,6 +179,12 @@ def main():
                     "counts": counts,
                 },
             )
+    for bucket in BUCKETS:
+        negative, positive = pools[bucket, -1], pools[bucket, 1]
+        selected = negative[:256] + positive[:256]
+        selected += (negative[256:] + positive[256:])[: 512 - len(selected)]
+        samples.extend(selected)
+        counts[bucket] = len(selected)
     write_json(args.output / "attempts.json", audits)
     write_json(
         args.output / "sample-provenance.json",
@@ -207,6 +215,20 @@ def main():
             for k in (*FIELDS, "seed")
         }
         nfull = int(full.sum())
+        q, target = loaded["state"][full, 43:47], loaded["target"][full, 3:]
+        relative_w = np.sum(target * q, axis=1)
+        relative_x = (
+            -target[:, 0] * q[:, 1]
+            + target[:, 1] * q[:, 0]
+            - target[:, 2] * q[:, 3]
+            + target[:, 3] * q[:, 2]
+        )
+        arrays["direction"] = np.concatenate(
+            (
+                np.where(relative_w * relative_x > 0, 1, -1),
+                np.asarray([r["target_direction"] for r in samples]),
+            )
+        )
     arrays["kind"] = np.concatenate(
         (np.zeros(nfull, dtype=np.int64), np.asarray([r["kind"] for r in samples]))
     )
