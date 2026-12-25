@@ -1,9 +1,11 @@
 """Bounded per-arm GPU validation and actual continued-learning smoke runs."""
 
 import argparse
+import hashlib
 import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import torch
@@ -39,7 +41,18 @@ def main():
         path = args.root / f"config-{name}.yaml"
         cfg = yaml.safe_load(path.read_text())
         report_path = ROOT / cfg["validation_report"]
-        if not report_path.exists():
+        smoke = args.root / "smoke" / name
+        old = json.loads(report_path.read_text()) if report_path.exists() else {}
+        current = old.get("passed") and all(
+            hashlib.sha256((ROOT / p).read_bytes()).hexdigest() == digest
+            for p, digest in old.get("source_files", {}).items()
+        )
+        if not current:
+            suffix = f".previous-{time.time_ns()}"
+            if report_path.parent.exists():
+                report_path.parent.rename(report_path.parent.with_name(name + suffix))
+            if smoke.exists():
+                smoke.rename(smoke.with_name(name + suffix))
             subprocess.run(
                 [
                     sys.executable,
@@ -56,7 +69,6 @@ def main():
         validation = json.loads(report_path.read_text())
         if not validation.get("passed"):
             raise RuntimeError(f"GPU validation failed: {name}")
-        smoke = args.root / "smoke" / name
         if not (smoke / "result.json").exists():
             subprocess.run(
                 [
