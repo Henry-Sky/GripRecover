@@ -251,3 +251,98 @@ def test_queue_does_not_start_main_without_safe_full_start_success(
     )
     assert events[-1]["state"] == "review_required"
     assert not json.loads((tmp_path / "pilot-comparison.json").read_text())["eligible"]
+
+
+def test_main_budget_stays_bounded_on_retry_and_retains_successful_model(
+    tmp_path, monkeypatch
+):
+    import json
+
+    from griprecover.training import precision_queue
+
+    split = tmp_path / "split.json"
+    split.write_text(
+        json.dumps(
+            {
+                "development_seeds": [1, 2],
+                "final_seeds": [3, 4],
+                "development_direction_labels": [
+                    {"seed": 1, "direction": 1},
+                    {"seed": 2, "direction": -1},
+                ],
+            }
+        )
+    )
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(json.dumps(report()))
+    cfg = tmp_path / "config.yaml"
+    cfg.write_text(
+        yaml.safe_dump(
+            {
+                "num_envs": 1,
+                "n_steps": 1,
+                "seed": 23,
+                "reset_mix": {"full": 0.5, "near": 0.3, "stalled": 0.2},
+            }
+        )
+    )
+    plan = {
+        "pilots": [{"name": "arm", "config": str(cfg)}],
+        "precision_selection": {
+            "evaluation_split": str(split),
+            "baseline_evaluation": str(baseline),
+            "main_timesteps": 6,
+            "phase_timesteps": 2,
+            "limits": {
+                "max_extra_mean_displacement_mm": 2,
+                "max_extra_beyond20_fraction": 0.01,
+                "max_extra_failed_fraction": 0.03125,
+            },
+        },
+    }
+    good = summarize(report(), [1, 2], {"1": 1, "2": -1})
+    good["successes"] = 1
+    worse = deepcopy(good)
+    worse["successes"] = 0
+    worse["mean_error_deg"] = 1
+    monkeypatch.setattr(
+        precision_queue,
+        "candidates",
+        lambda directory, *_: [deepcopy(good if directory.name == "arm" else worse)],
+    )
+    configs = []
+
+    def run_job(name, path):
+        c = yaml.safe_load(path.read_text())
+        configs.append(c)
+        assert len(configs) <= 3
+        return {
+            "jobs": [
+                {
+                    "result": {
+                        "num_timesteps": c["target_global_timesteps"],
+                        "source_timesteps": c["target_global_timesteps"] - 1,
+                    }
+                }
+            ]
+        }
+
+    def evaluate(command, **_):
+        Path = type(tmp_path)
+        output = Path(command[command.index("--output") + 1])
+        output.write_text(json.dumps({"complete": True, "summary": []}))
+
+    monkeypatch.setattr(precision_queue.subprocess, "run", evaluate)
+    events = []
+    precision_queue.continue_precision(
+        tmp_path, plan, run_job, lambda **x: events.append(x)
+    )
+    assert len(configs) == 3 and events[-1]["state"] == "completed"
+    assert all(c["source_checkpoint"] == good["checkpoint"] for c in configs)
+    assert configs[-1]["reset_mix"]["full"] == 1
+    assert (
+        json.loads((tmp_path / "main-progress.json").read_text())[
+            "additional_steps_spent"
+        ]
+        == 6
+    )

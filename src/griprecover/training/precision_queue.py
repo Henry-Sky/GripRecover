@@ -90,7 +90,13 @@ def continue_precision(directory, plan, run_job, publish):
         name = f"main_phase_{phase}"
         status = run_job(name, config)
         result = status["jobs"][0]["result"]
-        spent += result["num_timesteps"] - result["source_timesteps"]
+        if result["num_timesteps"] != cfg["target_global_timesteps"]:
+            raise RuntimeError(
+                "Main phase did not reach its exact rollout-aligned budget"
+            )
+        # A restarted attempt reports its retry checkpoint as source_timesteps.
+        # Count the whole phase budget, including progress before that retry.
+        spent += budget
         items = candidates(directory / name, seeds, directions)
         safe = [x for x in items if not safety_reasons(x, baseline, settings["limits"])]
         best = max([best, *safe], key=rank)
