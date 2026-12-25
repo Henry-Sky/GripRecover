@@ -35,10 +35,10 @@ class GPUGuardian(Guardian):
                 status.get("state") != "completed"
                 or not evaluation.get("complete")
                 or evaluation.get("bundle_manifest", {}).get("num_timesteps", 0)
-                < 50331648
+                < self.cfg.get("required_completed_timesteps", 50331648)
             ):
                 raise ValueError(
-                    "The original 50M training and full evaluation must finish first"
+                    "The required previous training and full evaluation must finish first"
                 )
         validation = read_json(ROOT / self.cfg["validation_report"])
         if not validation or not validation.get("passed"):

@@ -60,6 +60,8 @@ def main():
                 Path("src/griprecover/training/guardian.py"),
                 Path("scripts/run_contact_position_queue.py"),
                 Path("scripts/watch_training_memory.py"),
+                Path("scripts/prepare_angle_continuation.py"),
+                Path("src/griprecover/training/angle_continuation.py"),
                 Path(cfg["task_config"]),
                 Path("configs/tasks/hold.yaml"),
                 Path("configs/grasps/wuji_cube.yaml"),

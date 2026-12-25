@@ -1,0 +1,15 @@
+schema_version: 1
+output: outputs/reorient90_angle_priority_v1
+previous_run: outputs/reorient90_original_main_resumed
+required_previous_timesteps: 71303168
+candidate_runs:
+- outputs/reorient90_contact_position_v1/main
+- outputs/reorient90_original_main_resumed
+development_seeds:
+- 0
+- 1000
+- 1001
+- 1002
+position_tolerance_m: 0.02
+additional_timesteps: 5013504
+training_config: configs/training/reorient90_gpu_angle_priority.yaml
