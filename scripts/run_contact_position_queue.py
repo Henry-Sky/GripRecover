@@ -14,7 +14,7 @@ from griprecover.training.guardian import ROOT, read_json, valid_checkpoint
 from griprecover.training.runtime import write_json
 
 
-def comparison(directory, names, limits):
+def evaluation_summaries(directory, names):
     summaries = {}
     for name in names:
         report = read_json(directory / name / "reorient_gpu_ppo/evaluation.json", {})
@@ -28,6 +28,7 @@ def comparison(directory, names, limits):
         if any(any(x["mujoco_warning_counts"]) for x in rows):
             raise RuntimeError(f"Numerical warning in pilot: {name}")
         summaries[name] = {
+            "attempts": len(rows),
             "mean_error_deg": sum(x["final_orientation_error_rad"] for x in rows)
             / len(rows)
             * 180
@@ -42,11 +43,20 @@ def comparison(directory, names, limits):
                 x["task_metrics"]["fraction_under_2_contacts"] for x in rows
             )
             / len(rows),
+            "mean_contact_fingers": sum(
+                x["task_metrics"]["mean_contact_fingers"] for x in rows
+            )
+            / len(rows),
             "failed_fraction": sum(
                 x["outcome"] not in ("success", "time_limit") for x in rows
             )
             / len(rows),
         }
+    return summaries
+
+
+def comparison(directory, names, limits):
+    summaries = evaluation_summaries(directory, names)
     base, combined = summaries["baseline"], summaries["combined"]
     reasons = []
     if combined["mean_error_deg"] > max(
@@ -103,6 +113,8 @@ def main():
         output.mkdir(exist_ok=True)
         previous = read_json(output / "status.json", {})
         if previous.get("state") == "completed":
+            if name not in status["completed"]:
+                status["completed"].append(name)
             return previous
         if (directory / "stop.request").exists():
             raise InterruptedError("queue stop requested")
@@ -154,6 +166,8 @@ def main():
                     time.sleep(3)
                 result = read_json(output / "status.json", {})
                 if child.returncode or result.get("state") != "completed":
+                    if result.get("state") == "stop_requested":
+                        raise InterruptedError(f"Job {name} stopped by request")
                     raise RuntimeError(f"Job {name} stopped: {result.get('state')}")
                 if name not in status["completed"]:
                     status["completed"].append(name)
@@ -170,6 +184,16 @@ def main():
     try:
         for job in plan["pilots"]:
             run_job(job["name"], ROOT / job["config"])
+        if not plan.get("main_config"):
+            summary = {
+                "scope": "Equal-budget single-training-seed development comparison; no automatic long continuation",
+                "summaries": evaluation_summaries(
+                    directory, [x["name"] for x in plan["pilots"]]
+                ),
+            }
+            write_json(directory / "comparison.json", summary)
+            publish(state="completed", current_job=None)
+            return
         gate = comparison(directory, [x["name"] for x in plan["pilots"]], plan["gate"])
         write_json(directory / "pilot-comparison.json", gate)
         if not gate["passed"]:

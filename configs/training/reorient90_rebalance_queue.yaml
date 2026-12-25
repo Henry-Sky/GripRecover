@@ -1,0 +1,9 @@
+schema_version: 1
+output: outputs/reorient90_rebalance_v1
+pilots:
+- name: a_original
+  config: configs/training/reorient90_gpu_rebalance_a_original.yaml
+- name: b_light_position
+  config: configs/training/reorient90_gpu_rebalance_b_light_position.yaml
+- name: c_rebalanced
+  config: configs/training/reorient90_gpu_rebalance_c_rebalanced.yaml

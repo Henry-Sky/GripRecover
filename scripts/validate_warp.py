@@ -11,6 +11,7 @@ import torch
 import yaml
 
 from griprecover.backends.warp_reorient import WarpReorientBatch
+from griprecover.envs.rewards import reorient_reward_values
 from griprecover.envs.tasks import make_task
 from griprecover.policies.ppo import file_digest, policy_observation
 from griprecover.robots.wuji import ROOT
@@ -70,6 +71,53 @@ def main():
         "tolerances": {"joint_rad": 0.02, "position_m": 0.001, "orientation_deg": 2.0},
     }
     try:
+        task = yaml.safe_load((ROOT / cfg["task_config"]).read_text())
+        values = {
+            "progress": np.array([0.0, 0.001, 0.0, 0.0]),
+            "error": np.array([0.02, 0.02, 0.02, 0.02]),
+            "action_change": np.zeros(4),
+            "angular_speed": np.zeros(4),
+            "stable": np.array([False, True, False, False]),
+            "failed": np.array([False, False, False, True]),
+            "success": np.zeros(4, dtype=bool),
+            "collision_excess_force": np.zeros(4),
+            "tilt_rad": np.zeros(4),
+            "tilt_speed_sq": np.zeros(4),
+            "grasp_valid": np.array([True, True, False, False]),
+            "position_error": np.array([0.025, 0.01, 0.01, 0.025]),
+            "contact_fingers": np.array([2, 2, 1, 5]),
+        }
+        common = dict(
+            dt=0.02,
+            weights=task["reward"],
+            adaptive=task.get("adaptive_reward"),
+            shaping=task.get("reward_shaping"),
+        )
+        scalar_total, scalar_terms = reorient_reward_values(**values, **common)
+        cuda_total, cuda_terms = reorient_reward_values(
+            **{
+                k: torch.as_tensor(
+                    v,
+                    device=cfg["device"],
+                    dtype=(
+                        torch.bool
+                        if v.dtype == np.bool_
+                        else torch.long
+                        if np.issubdtype(v.dtype, np.integer)
+                        else torch.float32
+                    ),
+                )
+                for k, v in values.items()
+            },
+            **common,
+            clip=torch.clamp,
+        )
+        np.testing.assert_allclose(cuda_total.cpu().numpy(), scalar_total, atol=1e-6)
+        for key in scalar_terms:
+            np.testing.assert_allclose(
+                cuda_terms[key].cpu().numpy(), scalar_terms[key], atol=1e-6
+            )
+        result["reward_boundary_cuda_parity"] = {"passed": True, "cases": 4}
         with np.load(Path(cfg["reset_bank"]) / "bank.npz") as bank_file:
             near_ids = (
                 np.flatnonzero(bank_file["kind"] == 1)[:4]

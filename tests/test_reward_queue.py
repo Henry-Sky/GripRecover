@@ -28,7 +28,11 @@ def test_long_budget_gate_rejects_orientation_and_displacement_regression(tmp_pa
             outcome="time_limit",
             mujoco_warning_counts=[0] * 8,
             final_orientation_error_rad=0.2,
-            task_metrics=dict(mean_displacement_m=0.01, fraction_under_2_contacts=0.1),
+            task_metrics=dict(
+                mean_displacement_m=0.01,
+                fraction_under_2_contacts=0.1,
+                mean_contact_fingers=2.0,
+            ),
         )
         p.write_text(json.dumps(dict(complete=True, episodes=[row])))
     assert comparison(tmp_path, names, limits)["passed"]

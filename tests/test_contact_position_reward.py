@@ -122,6 +122,8 @@ def test_reward_variants_preserve_canonical_physics_observations_and_success():
             "configs/tasks/reorient90_contact_v1.yaml",
             "configs/tasks/reorient90_position_v1.yaml",
             "configs/tasks/reorient90_contact_position_v1.yaml",
+            "configs/tasks/reorient90_position_light_v1.yaml",
+            "configs/tasks/reorient90_rebalanced_v1.yaml",
         )
     ]
     try:
@@ -140,3 +142,63 @@ def test_reward_variants_preserve_canonical_physics_observations_and_success():
     finally:
         for e in envs:
             e.close()
+
+
+def test_rebalanced_gates_restore_contact_without_early_level_bonus():
+    old = inputs()
+    shaping = yaml.safe_load(
+        (ROOT / "configs/tasks/reorient90_rebalanced_v1.yaml").read_text()
+    )["reward_shaping"]
+    validate_shaping(shaping)
+    values = {**old, "shaping": shaping, "error": 0.02, "position_error": 0.025}
+    _, terms = reorient_reward_values(**values)
+    assert terms["object_contact"] == pytest.approx(0.01)
+    assert terms["object_displacement"] == pytest.approx(-0.04)
+    assert terms["level_near_goal"] == 0
+    _, legacy = reorient_reward_values(**{**values, "shaping": old["shaping"]})
+    assert legacy["object_contact"] == 0
+    assert legacy["level_near_goal"] == pytest.approx(0.05)
+    _, failed = reorient_reward_values(**{**values, "failed": True})
+    assert failed["object_contact"] == failed["level_near_goal"] == 0
+    _, stable = reorient_reward_values(
+        **{**values, "position_error": 0.01, "stable": True}
+    )
+    assert stable["level_near_goal"] == pytest.approx(0.05)
+    _, wrong_angle = reorient_reward_values(
+        **{**values, "error": np.deg2rad(4), "position_error": 0.01}
+    )
+    assert wrong_angle["level_near_goal"] == 0
+    with pytest.raises(ValueError, match="gates"):
+        validate_shaping({**shaping, "level_bonus_gate": "angle_only"})
+
+
+def test_rebalanced_batched_reward_matches_scalar_for_joint_stability_cases():
+    torch = pytest.importorskip("torch")
+    kw = inputs()
+    kw["shaping"] = yaml.safe_load(
+        (ROOT / "configs/tasks/reorient90_rebalanced_v1.yaml").read_text()
+    )["reward_shaping"]
+    rows = [
+        dict(position_error=0.025, contact_fingers=2, stable=False, failed=False),
+        dict(position_error=0.01, contact_fingers=2, stable=True, failed=False),
+        dict(position_error=0.01, contact_fingers=1, stable=False, failed=False),
+        dict(position_error=0.025, contact_fingers=5, stable=False, failed=True),
+    ]
+    kw["error"] = 0.02
+    common = {k: kw[k] for k in ("dt", "weights", "adaptive", "shaping")}
+    tensors = {
+        k: torch.tensor([{**kw, **row}[k] for row in rows])
+        for k in kw
+        if k not in common
+    }
+    total, terms = reorient_reward_values(**tensors, **common, clip=torch.clamp)
+    for i, row in enumerate(rows):
+        expected, scalar = reorient_reward_values(**{**kw, **row})
+        assert float(total[i]) == pytest.approx(expected, abs=1e-5)
+        for key in (
+            "object_contact",
+            "contact_deficit",
+            "object_displacement",
+            "level_near_goal",
+        ):
+            assert float(terms[key][i]) == pytest.approx(scalar[key], abs=1e-6)

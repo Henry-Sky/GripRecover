@@ -64,6 +64,8 @@ def reorient_reward_values(
             & (grasp_valid == 1)
             & (failed == 0)
         )
+        if shaping["version"] == 3:
+            level = level & (stable == 1)
         terms.update(
             interfinger_collision=-shaping["collision_penalty"]
             * clip(collision_excess_force / shaping["collision_force_scale_n"], 0, 1),
@@ -73,14 +75,16 @@ def reorient_reward_values(
             * clip(tilt_speed_sq / shaping["tilt_speed_scale_rad_s"] ** 2, 0, 1),
             level_near_goal=shaping["level_bonus"] * level,
         )
-        if shaping["version"] == 2:
+        if shaping["version"] >= 2:
             if position_error is None or contact_fingers is None:
                 raise ValueError("Contact/position reward requires measured inputs")
             support = shaping["contact_position"]
             required = support["required_fingers"]
-            bonus_valid = (failed == 0) & (
-                position_error <= support["contact_bonus_radius_m"]
-            )
+            bonus_valid = failed == 0
+            if shaping["version"] == 2:
+                bonus_valid = bonus_valid & (
+                    position_error <= support["contact_bonus_radius_m"]
+                )
             distance = clip(position_error - support["position_deadband_m"], 0, None)
             terms.update(
                 object_contact=support["contact_bonus"]
