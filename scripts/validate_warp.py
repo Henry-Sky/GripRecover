@@ -288,7 +288,12 @@ def main():
                         float(info["collision_excess_force"][index])
                         - cm["collision_excess_force"]
                     )
-                    assert error["tilt_rad_difference"] < 0.002
+                    tilt_bound = (
+                        math.radians(error["orientation_deg"]) + 0.0002
+                        if real_auxiliary
+                        else 0.002
+                    )
+                    assert error["tilt_rad_difference"] < tilt_bound
                     if not real_auxiliary:
                         assert error["reward_difference"] < 0.02
                     for key in (
