@@ -65,6 +65,7 @@ def main():
                 Path("src/griprecover/training/precision.py"),
                 Path("src/griprecover/training/precision_queue.py"),
                 Path("scripts/prepare_precision_bank.py"),
+                Path("scripts/audit_precision_bank_gpu.py"),
                 Path("scripts/prepare_precision_experiment.py"),
                 Path("scripts/validate_precision_training.py"),
                 Path(cfg["task_config"]),

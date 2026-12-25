@@ -8,7 +8,7 @@ pilots:
 - name: c_curriculum
   config: configs/training/reorient90_gpu_precision_c_curriculum.yaml
 precision_selection:
-  evaluation_split: outputs/reorient90_precision_bank_v2/evaluation-split.json
+  evaluation_split: outputs/reorient90_precision_bank_v3/evaluation-split.json
   baseline_evaluation: outputs/reorient90_precision_v1/baseline-evaluation.json
   main_timesteps: 30000000
   phase_timesteps: 5000000

@@ -23,7 +23,7 @@ adaptive_kl:
 sde_sample_freq: 32
 contacts_per_world: 128
 constraints_per_world: 512
-reset_bank: outputs/reorient90_precision_bank_v2
+reset_bank: outputs/reorient90_precision_bank_v3
 source_checkpoint: outputs/reorient90_angle_priority_large_v1/reorient_gpu_ppo/attempt_1/checkpoints/step_116883456
 target_global_timesteps: 121929728
 checkpoint_every_timesteps: 1048576

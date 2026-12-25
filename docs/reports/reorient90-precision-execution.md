@@ -7,7 +7,7 @@
 ## 运行位置与预算
 
 - Pod 项目：`/workspace/GripRecover`。
-- 状态库：`outputs/reorient90_precision_bank_v2/`，保存真实轨迹样本、全部采集尝试、来源和方向。旧合成近目标状态不作为新精修样本。
+- 状态库：`outputs/reorient90_precision_bank_v3/`，保存真实轨迹样本、全部采集尝试、来源和方向。旧合成近目标状态不作为新精修样本。
 - 实验根目录：`outputs/reorient90_precision_v1/`。
 - 三组队列：`outputs/reorient90_precision_v1/training/queue-status.json`。
 - GPU 数学/物理检查与学习预检：`validation/{a_protected,b_precision,c_curriculum}/`、`smoke/`。预检步数单独记账，不作为正式对照起点。
@@ -48,3 +48,5 @@
 继续使用现有 PID 身份验证、源代码变化检查、一次故障重试、超时退出和内存监控。训练父进程 RSS 上限 4 GiB、进程组 64 GiB、主机可用内存下限 8 GiB；连续两次越限发出停止请求。显存增长上限 24 GiB、剩余显存至少 8 GiB。监控增长只比较同一 PID 初始化完成后的区间，区分 CPU 评估子进程引起的进程组变化。
 
 原始 `source_checkpoint`、正式启动时间、预检证明、两端代码版本及采样状态库哈希保存在运行目录。当前 GPU 有其他作业占用，实际吞吐及预计结束时间以启动后的实测更新。
+
+GPU逐条恢复审计共4096个候选状态：2048个完整起点全部保留；2048个辅助候选中有1个不满足GPU接触要求并被显式拒绝。接受的辅助状态分别为保持512、调整512、纠偏512、停滞511个。原始v2库及v3的gpu-attempts.json保留，拒绝项不静默重采样，也不从原完整起点评估的分母中删除任何尝试。
