@@ -4,6 +4,8 @@ import json
 import math
 from pathlib import Path
 
+import numpy as np
+
 from griprecover.envs.hold import HoldResetError
 from griprecover.envs.tasks import make_task
 from griprecover.evaluation.hold import _initialization_fingerprint
@@ -69,6 +71,9 @@ def evaluate_ppo(directory: Path, config: dict, output: Path) -> dict:
                 shaping_sums = [0.0, 0.0, 0.0]
                 shaping_steps = 0
                 total_reward = 0.0
+                distances, errors, contacts = [], [], []
+                max_stable = 0.0
+                reward_totals = {}
                 while True:
                     action = (
                         env.reference_action
@@ -77,6 +82,15 @@ def evaluate_ppo(directory: Path, config: dict, output: Path) -> dict:
                     )
                     observation, reward, terminated, truncated, info = env.step(action)
                     total_reward += reward
+                    distances.append(info["position_error_m"])
+                    errors.append(info["orientation_error_rad"])
+                    contacts.append(info["contact_fingers"])
+                    max_stable = max(max_stable, info["stable_duration_s"])
+                    for name, value in info.get("reward_terms", {}).items():
+                        if name != "far_weight":
+                            reward_totals[name] = reward_totals.get(name, 0.0) + float(
+                                value
+                            )
                     if "shaping_metrics" in info:
                         metrics = info["shaping_metrics"]
                         for i, value in enumerate(
@@ -125,6 +139,27 @@ def evaluate_ppo(directory: Path, config: dict, output: Path) -> dict:
                         "stable_duration_s": info["stable_duration_s"],
                         "contact_fingers": info["contact_fingers"],
                         "mujoco_warning_counts": env.data.warning.number.tolist(),
+                        "task_metrics": {
+                            "mean_displacement_m": float(np.mean(distances)),
+                            "p95_displacement_m": float(np.quantile(distances, 0.95)),
+                            "max_displacement_m": max(distances),
+                            "fraction_beyond_20mm": float(
+                                np.mean(np.array(distances) > 0.02)
+                            ),
+                            "mean_contact_fingers": float(np.mean(contacts)),
+                            "fraction_under_2_contacts": float(
+                                np.mean(np.array(contacts) < 2)
+                            ),
+                            "minimum_error_deg": math.degrees(min(errors)),
+                            "steps_within_3deg": int(
+                                np.count_nonzero(np.array(errors) <= np.deg2rad(3))
+                            ),
+                            "steps_within_5deg": int(
+                                np.count_nonzero(np.array(errors) <= np.deg2rad(5))
+                            ),
+                            "max_stable_duration_s": max_stable,
+                            "reward_term_sums": reward_totals,
+                        },
                     }
                 )
                 if trace:

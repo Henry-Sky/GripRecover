@@ -181,6 +181,9 @@ def main():
         torch.empty(shape, device=device) for _ in range(3)
     ]
     done_buf = torch.empty(shape, device=device, dtype=torch.bool)
+    task_metrics = torch.empty((*shape, 3), device=device)
+    episode_metrics = torch.zeros((cfg["num_envs"], 6), device=device)
+    episode_metrics[:, 3] = torch.inf
     observation, _ = env.observe()
     observation = obs_stats.normalize(observation, update=True)
     completed_episodes = 0
@@ -275,6 +278,7 @@ def main():
     try:
         while model.num_timesteps < cfg["target_global_timesteps"]:
             shaping_sums = torch.zeros(7, device=device)
+            support_sums = torch.zeros(3, device=device)
             clipped_action_sum = torch.zeros((), device=device)
             model.policy.set_training_mode(False)
             if model.use_sde:
@@ -293,6 +297,32 @@ def main():
                     value_buf[step], logp_buf[step] = values.flatten(), logp
                     env.training_step = model.num_timesteps
                     raw_obs, rewards, terminated, truncated, info = env.step(actions)
+                    task_metrics[step, :, 0] = info["position_error"]
+                    task_metrics[step, :, 1] = info["contact_fingers"]
+                    task_metrics[step, :, 2] = info["error"]
+                    episode_metrics[:, 0] += info["position_error"]
+                    episode_metrics[:, 1] = torch.maximum(
+                        episode_metrics[:, 1], info["position_error"]
+                    )
+                    episode_metrics[:, 2] += (info["contact_fingers"] < 2).float()
+                    episode_metrics[:, 3] = torch.minimum(
+                        episode_metrics[:, 3], info["error"]
+                    )
+                    episode_metrics[:, 4] = torch.maximum(
+                        episode_metrics[:, 4], info["stable_duration_s"]
+                    )
+                    episode_metrics[:, 5] += (info["error"] <= np.deg2rad(3)).float()
+                    if "object_contact" in info["reward_terms"]:
+                        support_sums += torch.stack(
+                            [
+                                info["reward_terms"][key].mean()
+                                for key in (
+                                    "object_contact",
+                                    "contact_deficit",
+                                    "object_displacement",
+                                )
+                            ]
+                        )
                     if "tilt_rad" in info:
                         shaping_sums += torch.stack(
                             [
@@ -335,6 +365,24 @@ def main():
                                 "truncated": bool(truncated[i]),
                                 "length": int(info["episode_length"][i]),
                                 "reward": float(info["episode_return"][i]),
+                                "final_error_deg": float(
+                                    info["error"][i] * 180 / np.pi
+                                ),
+                                "minimum_error_deg": float(
+                                    episode_metrics[i, 3] * 180 / np.pi
+                                ),
+                                "max_stable_duration_s": float(episode_metrics[i, 4]),
+                                "steps_within_3deg": int(episode_metrics[i, 5]),
+                                "mean_displacement_m": float(
+                                    episode_metrics[i, 0] / info["episode_length"][i]
+                                ),
+                                "max_displacement_m": float(episode_metrics[i, 1]),
+                                "fraction_under_2_contacts": float(
+                                    episode_metrics[i, 2] / info["episode_length"][i]
+                                ),
+                                "final_contact_fingers": int(
+                                    info["contact_fingers"][i]
+                                ),
                             }
                             for i in ids
                         ]
@@ -348,6 +396,8 @@ def main():
                             successes_by_start[record["reset_kind"]] += int(
                                 record["is_success"]
                             )
+                        episode_metrics[mask] = 0
+                        episode_metrics[mask, 3] = torch.inf
                 model.num_timesteps += cfg["num_envs"]
                 if time.time() - last_heartbeat >= 5:
                     free, total = torch.cuda.mem_get_info()
@@ -414,6 +464,36 @@ def main():
                 "metrics_policy_value_kl": metrics,
                 "fps": (model.num_timesteps - original_steps)
                 / (time.time() - wall_start),
+                "task_metrics": {
+                    "mean_displacement_mm": float(task_metrics[:, :, 0].mean() * 1000),
+                    "p95_displacement_mm": float(
+                        torch.quantile(task_metrics[:, :, 0], 0.95) * 1000
+                    ),
+                    "fraction_beyond_20mm": float(
+                        (task_metrics[:, :, 0] > 0.02).float().mean()
+                    ),
+                    "mean_contact_fingers": float(task_metrics[:, :, 1].mean()),
+                    "fraction_under_2_contacts": float(
+                        (task_metrics[:, :, 1] < 2).float().mean()
+                    ),
+                    "fraction_within_3deg": float(
+                        (task_metrics[:, :, 2] <= np.deg2rad(3)).float().mean()
+                    ),
+                    "fraction_within_5deg": float(
+                        (task_metrics[:, :, 2] <= np.deg2rad(5)).float().mean()
+                    ),
+                    "support_reward_means": dict(
+                        zip(
+                            (
+                                "object_contact",
+                                "contact_deficit",
+                                "object_displacement",
+                            ),
+                            (support_sums / cfg["n_steps"]).cpu().tolist(),
+                            strict=True,
+                        )
+                    ),
+                },
             }
             if env.task.get("reward_shaping"):
                 record["shaping_means"] = dict(
@@ -459,7 +539,13 @@ def main():
             updated_at=time.time(),
             timesteps=model.num_timesteps,
             last_checkpoint=last_checkpoint,
+            completed_episodes=completed_episodes,
+            training_successes=successes,
+            training_episodes_by_start=episodes_by_start,
+            training_successes_by_start=successes_by_start,
         )
+        if completed_episodes != sum(episodes_by_start.values()):
+            raise RuntimeError("Episode totals disagree with per-start counters")
     except Exception as error:
         progress.update(state="failed", error=repr(error), updated_at=time.time())
         raise

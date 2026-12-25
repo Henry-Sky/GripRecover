@@ -22,6 +22,11 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--config", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
+    p.add_argument(
+        "--quick",
+        action="store_true",
+        help="Skip the random-control stress, retain parity and batch checks",
+    )
     a = p.parse_args()
     cfg = yaml.safe_load(a.config.read_text())
     a.output.mkdir(parents=True, exist_ok=False)
@@ -49,6 +54,11 @@ def main():
                 Path("src/griprecover/training/reset_bank.py"),
                 Path("scripts/train_gpu_reorient.py"),
                 Path("scripts/validate_warp.py"),
+                Path("src/griprecover/evaluation/ppo.py"),
+                Path("src/griprecover/training/gpu_guardian.py"),
+                Path("src/griprecover/training/guardian.py"),
+                Path("scripts/run_contact_position_queue.py"),
+                Path("scripts/watch_training_memory.py"),
                 Path(cfg["task_config"]),
                 Path("configs/tasks/hold.yaml"),
                 Path("configs/grasps/wuji_cube.yaml"),
@@ -159,6 +169,11 @@ def main():
                         "tilt",
                         "tilt_speed",
                         "level_near_goal",
+                        *(
+                            ("object_contact", "contact_deficit", "object_displacement")
+                            if "object_contact" in ci["reward_terms"]
+                            else ()
+                        ),
                     ):
                         assert (
                             abs(
@@ -220,7 +235,7 @@ def main():
                 }
             )
             result["validated_batch_sizes"].append(count)
-            if cfg.get("action_control") and count == 128:
+            if cfg.get("action_control") and count == 128 and not a.quick:
                 stress_episodes = 0
                 generator = torch.Generator(device=cfg["device"]).manual_seed(300)
                 for _ in range(400):

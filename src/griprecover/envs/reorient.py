@@ -128,6 +128,8 @@ class ReorientEnv(HoldEnv):
             weights=weights,
             adaptive=self.reorient_config.get("adaptive_reward"),
             shaping=shaping,
+            position_error=info["position_error_m"],
+            contact_fingers=info["contact_fingers"],
             **diagnostics,
         )
         info.update(

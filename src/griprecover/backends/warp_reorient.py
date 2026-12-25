@@ -56,9 +56,6 @@ class WarpReorientBatch:
         self.wp_device = wp.get_device(device)
         self.stream = wp.get_stream(self.wp_device)
         torch.cuda.set_stream(wp.stream_to_torch(self.stream))
-        self.tensor = lambda x, dtype=torch.float32: torch.as_tensor(
-            x, device=self.device, dtype=dtype
-        )
         path = Path(bank)
         manifest = json.loads((path / "manifest.json").read_text())
         assert manifest["complete"]
@@ -205,6 +202,9 @@ class WarpReorientBatch:
             )
             ids = torch.where(mask, near, ids)
         return ids
+
+    def tensor(self, value, dtype=torch.float32):
+        return torch.as_tensor(value, device=self.device, dtype=dtype)
 
     @torch.no_grad()
     def reset(self, mask, bank_ids=None):
@@ -442,6 +442,8 @@ class WarpReorientBatch:
             weights=self.task["reward"],
             adaptive=self.task.get("adaptive_reward"),
             shaping=shaping,
+            position_error=info["position_error"],
+            contact_fingers=info["contact_fingers"],
             **diagnostics,
             clip=torch.clamp,
         )

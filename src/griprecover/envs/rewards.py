@@ -20,6 +20,8 @@ def reorient_reward_values(
     tilt_rad=0.0,
     tilt_speed_sq=0.0,
     grasp_valid=False,
+    position_error=None,
+    contact_fingers=None,
     clip=np.clip,
 ):
     far = 0.0
@@ -71,6 +73,30 @@ def reorient_reward_values(
             * clip(tilt_speed_sq / shaping["tilt_speed_scale_rad_s"] ** 2, 0, 1),
             level_near_goal=shaping["level_bonus"] * level,
         )
+        if shaping["version"] == 2:
+            if position_error is None or contact_fingers is None:
+                raise ValueError("Contact/position reward requires measured inputs")
+            support = shaping["contact_position"]
+            required = support["required_fingers"]
+            bonus_valid = (failed == 0) & (
+                position_error <= support["contact_bonus_radius_m"]
+            )
+            distance = clip(position_error - support["position_deadband_m"], 0, None)
+            terms.update(
+                object_contact=support["contact_bonus"]
+                * clip(contact_fingers, 0, required)
+                / required
+                * bonus_valid,
+                contact_deficit=-support["contact_deficit_penalty"]
+                * clip(required - contact_fingers, 0, required)
+                / required,
+                object_displacement=-support["position_penalty"]
+                * clip(
+                    (distance / support["position_scale_m"]) ** 2,
+                    0,
+                    support["position_cap"],
+                ),
+            )
     return sum(terms.values()), {"far_weight": far, **terms}
 
 

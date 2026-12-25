@@ -12,7 +12,7 @@ def task_without_rewards(task):
 def validate_shaping(config):
     if config is None:
         return
-    if config["version"] != 1:
+    if config["version"] not in (1, 2):
         raise ValueError("Unsupported Reorient shaping version")
     for key in (
         "collision_force_scale_n",
@@ -33,6 +33,23 @@ def validate_shaping(config):
     ):
         if not np.isfinite(config[key]) or config[key] < 0:
             raise ValueError(f"Expected nonnegative shaping parameter: {key}")
+    if config["version"] == 2:
+        support = config["contact_position"]
+        if support["required_fingers"] != 2:
+            raise ValueError("Contact shaping must preserve the two-finger criterion")
+        for key in ("contact_bonus_radius_m", "position_scale_m", "position_cap"):
+            if not np.isfinite(support[key]) or support[key] <= 0:
+                raise ValueError(f"Expected positive contact/position parameter: {key}")
+        for key in (
+            "contact_bonus",
+            "contact_deficit_penalty",
+            "position_penalty",
+            "position_deadband_m",
+        ):
+            if not np.isfinite(support[key]) or support[key] < 0:
+                raise ValueError(
+                    f"Expected nonnegative contact/position parameter: {key}"
+                )
 
 
 def rotate_components(q, vector, *, inverse=False):
