@@ -49,12 +49,13 @@ warp-lang = { index = "nvidia", marker = "sys_platform == 'linux'" }
 [tool.setuptools.package-dir]
 mdp = "src/mdp"
 tasks = "src/tasks"
+robots = "src/robots"
 configs = "configs"
 utils = "utils"
 
 [tool.setuptools.packages.find]
 where = ["src", "."]
-include = ["mdp", "mdp.*", "tasks", "tasks.*", "configs", "configs.*", "utils", "utils.*"]
+include = ["mdp", "mdp.*", "tasks", "tasks.*", "robots", "robots.*", "configs", "configs.*", "utils", "utils.*"]
 namespaces = false
 
 [tool.pytest.ini_options]

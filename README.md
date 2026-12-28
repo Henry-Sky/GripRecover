@@ -39,9 +39,9 @@ README 提供项目入口；具体参数和验收以指导、约束为准。新�
 | `src/tasks/perturb/` | 扰动注入、失稳事件标签 | P3 创建；正常换指与失稳分别判定 |
 | `src/contacts/` | 接触向量和接触图表示 | P4 创建；保留未接触候选边并使用掩码 |
 | `src/world_model/` | 数据回放、预测模型、模型辅助控制 | P4–P5 创建；使用实际执行动作，不读取未来真值 |
-| `scripts/` | 训练、回放、缓存生成、评估与渲染入口 | 已有训练、回放、列表、评估与检查入口；P4 再增加世界模型入口 |
+| `scripts/` | 训练、回放、缓存生成、评估与渲染入口 | 已有训练、回放、列表与评估入口（验证驱动 `verify.sh` 在 `tests/`）；P4 再增加世界模型入口 |
 | `configs/` | 物理、任务、训练的默认配置及实验覆盖配置 | 已有 Yaw、随机化和 PPO 配置工厂；P1 绑定手部实体并注册任务 |
-| `tests/` | 当前阶段的功能与接口验证 | 已有工程检查与 Linux Yaw 数学/配置测试；物理对照在 P1 增加 |
+| `tests/` | 当前阶段的功能与接口验证 | 已有工程检查、场景检查与 Linux Yaw 数学/配置测试；物理对照在 P1 增加。测试与验证代码及驱动只放 `tests/` |
 | `utils/` | 文件、日志、版本清单和数值保护等通用工具 | 已有运行检查、注册发现、PPO 通用运行器、物理指纹与数值保护 |
 | `data/` | 抓取缓存、轨迹和数据集 | 规划；不入 Git，保存来源、种子、划分和资产版本 |
 | `ckpts/` | 本地保留的策略与模型检查点 | 当前为空；不入 Git，权重须配套归一化、配置和接口元数据 |
@@ -57,12 +57,30 @@ Python 3.12，依赖使用 uv。Mac 默认只安装原生 MuJoCo 和开发依赖
 ```bash
 export UV_CACHE_DIR="$PWD/.uv-cache"
 uv sync --locked
-bash scripts/verify.sh
+bash tests/verify.sh
 ```
 
 `verify.sh` 执行静态检查、当前平台测试、任务列表和入口帮助。Linux 专用测试在 Mac 跳过。`scripts/list_envs.py` 当前会明确提示尚无可运行 B2_v4 任务；P1 完成实体与缓存绑定后，通过 `configs/*_task.py` 注册。
 
-P1 的真实 GPU 冒烟使用 `bash scripts/verify.sh --gpu`，执行 256 环境、2 次迭代。当前 P0 检查不等同于该冒烟，也不代表物理验证完成。P0 实际命令、结果和剩余条件见[指导第 8.1 节](docs/GUIDE.md#81-p0-执行记录)。
+### 场景预览
+
+Mac 原生 MuJoCo 即可预览 B2_v4 + 立方体场景，无需 mjlab 和 GPU。场景由 `src/robots/b2_v4/spec.py` 程序化派生（手腕摆位、双掌部碰撞盒、`palm_frame` 坐标系、碰撞掩码、25 mm/35 g 立方体），原始资产保持只读：
+
+```bash
+uv run scripts/preview_cube_yaw.py                  # 打开交互查看器（默认 pregrasp 占位姿态，先沉降 1.5 s）
+uv run scripts/preview_cube_yaw.py --pose home      # 五指伸直的关键帧
+uv run scripts/preview_cube_yaw.py --no-view --dump # 无窗口编译检查，并把派生 MJCF 导出到 outputs/
+```
+
+命令示例与参数解释见脚本头部注释；查看器内可切换渲染分组，掌部碰撞盒显示为半透明蓝。`--dump` 生成的 `outputs/preview_cube_yaw.xml` 使用绝对网格路径，可单独复核：
+
+```bash
+uv run python -m mujoco.viewer --mjcf=outputs/preview_cube_yaw.xml
+```
+
+预览关键帧均为占位姿态，正式抓取位由 P1 全状态抓取缓存提供。
+
+P1 的真实 GPU 冒烟使用 `bash tests/verify.sh --gpu`，执行 256 环境、2 次迭代。当前 P0 检查不等同于该冒烟，也不代表物理验证完成。P0 实际命令、结果和剩余条件见[指导第 8.1 节](docs/GUIDE.md#81-p0-执行记录)。
 
 ## 开发与实验约束
 

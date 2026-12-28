@@ -14,6 +14,6 @@ if [[ "${1:-}" == "--gpu" ]]; then
     --env.scene.num-envs 256 --agent.max-iterations 2 --agent.save-interval 1 \
     --agent.run-name verify
 elif [[ $# -gt 0 ]]; then
-  echo "Usage: bash scripts/verify.sh [--gpu]" >&2
+  echo "Usage: bash tests/verify.sh [--gpu]" >&2
   exit 2
 fi

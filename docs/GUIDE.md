@@ -32,7 +32,7 @@
 - `tasks/hand_cube/hand_cube_env_cfg.py` 的基础 Yaw 配置和 embodiment 工厂，及 `tasks/hand_cube/mdp/` 中实际依赖的观察、奖励、终止、指标、课程、事件与缓存逻辑。
 - `mdp/actions.py` 的 `JointPositionDeltaAction`；通用随机化、NaN 保护和物理参数指纹。
 - `tasks/hand_cube/config/leap_left_custom/rl_cfg.py` 的 Yaw PPO 配方。
-- `scripts/train.py`、`play.py`、`list_envs.py`、`verify.sh` 和 `scripts/eval/eval_yaw.py` 的通用入口与评估逻辑。
+- `scripts/train.py`、`play.py`、`list_envs.py`、`scripts/eval/eval_yaw.py` 的通用入口与评估逻辑，以及验证驱动 `tests/verify.sh`。
 
 复制后按第 7 节的功能目录整理模块和导入，参数配置归入根目录 `configs/`，通用工具归入根目录 `utils/`，去掉无关任务和 LEAP 专属模块依赖。SO(3)、指尖旋转、实测齿轮伺服、真机视觉配方和 LEAP 检查点不进入首版。世界模型在 P4 才复制其需要的通用训练模块。
 
@@ -96,7 +96,7 @@ Actor/Critic 均为 512-512-256、ELU、观察归一化；初始标准差 0.7，
 - 训练：`scripts/train.py Mjlab-B2v4-Cube-Yaw --env.scene.num-envs 4096`。
 - 回放：`scripts/play.py Mjlab-B2v4-Cube-Yaw --checkpoint-file <路径>`。
 - 评估：`scripts/eval/eval_yaw.py --policy <路径> --envs 512 --seconds 60 --out <路径>`。
-- 冒烟：`scripts/verify.sh`，当前阶段已注册入口使用 256 环境、2 次迭代。
+- 冒烟：`tests/verify.sh`，当前阶段已注册入口使用 256 环境、2 次迭代。
 
 ### 3.8 B2_v4 必要适配
 
@@ -155,7 +155,7 @@ P2 通过后直接进入 P3。三维调姿不作为失稳恢复或世界模型�
 | 四指 | J3 | −0.175 ~ 2.0 | 中节弯曲：下压约 17 mm / 0.3 rad |
 | 四指 | J4 | −0.628 ~ 2.0（无名指上限 1.75） | 末节弯曲：下压约 10 mm / 0.3 rad |
 
-小指 J1 的局部转轴是 `(0, 0, −1)`，与其他关节符号相反。判断自由度要看名字、传动映射和逐关节测试，不能只看维数。
+小指 J1 的局部转轴是 `(0, 0, −1)`，与其他关节符号相反；但指根 body 的 euler 翻转补偿了这一反向，已实测数值响应与其他指一致——动作空间按同号处理（正角度同为弯曲），判断自由度要看名字、传动映射和逐关节测试，不能只看维数。
 
 ### 5.3 执行器
 
@@ -314,9 +314,9 @@ GripRecover/
 │   ├── contacts/           P4 接触表示
 │   └── world_model/        P4–P5 模型与辅助控制
 ├── configs/               物理、任务、训练默认值及实验覆盖配置
-├── scripts/                train.py、play.py、list_envs.py、verify.sh、eval/、render/；P4 再加 wm/
+├── scripts/                train.py、play.py、list_envs.py、eval/、render/；P4 再加 wm/
 ├── utils/                 文件、日志、版本清单与数值保护
-├── tests/
+├── tests/                 所有测试与验证代码及 verify.sh 驱动，pytest 统一执行
 ├── data/                   缓存与数据，不入库
 ├── ckpts/                  本地保留的检查点，不入库
 ├── logs/                   不入库
@@ -359,7 +359,7 @@ tar -czf - <文件> | kubectl --context 'icce-大模型-internal' -n world-model
 - 本地环境：Apple Silicon，Python 3.12.13，uv 0.11.12；用 `uv init --bare --no-package --no-readme --vcs none --no-workspace --python <现有 Python 3.12 路径>` 初始化，再配置 setuptools 与当前目录映射。
 - `UV_CACHE_DIR="$PWD/.uv-cache" uv lock`：解析 146 个包，包含固定提交 mjlab 及第 3.2 节的全部版本。Linux 依赖带平台标记，torch 使用 cu128 索引，warp-lang 使用 NVIDIA 索引。
 - `UV_CACHE_DIR="$PWD/.uv-cache" uv sync --locked --no-python-downloads`：Mac 安装 17 个包（含可编辑项目），MuJoCo 3.10.0；没有安装 torch、mjlab 或 CUDA 模拟器。
-- `bash scripts/verify.sh`：Ruff 通过，Mac 测试 6 项通过、1 组 Linux 专用测试跳过；任务列表和训练/回放/评估入口帮助均通过。
+- `bash tests/verify.sh`（当时位于 `scripts/verify.sh`）：Ruff 通过，Mac 测试 6 项通过、1 组 Linux 专用测试跳过；任务列表和训练/回放/评估入口帮助均通过。
 - `UV_CACHE_DIR="$PWD/.uv-cache" uv build --wheel --offline --out-dir outputs/package`：构建成功，当前检查包为 `outputs/package/griprecover-0.1.0-py3-none-any.whl`，不入库。
 - 已复制的核心代码在 `src/mdp/` 和 `src/tasks/cube_yaw/mdp/`；环境/随机化/PPO 工厂在 `configs/`；通用运行器和保护在 `utils/`；命令入口在 `scripts/`。来源和修改范围见根目录 `NOTICE`。
 - 已知适配差异：课程指标使用显式方向；缺失缓存直接报错；只允许单 GPU 训练；LEAP 伺服/反射惯量依赖移除。复制的缓存读取逻辑目前仍是来源方案的“仅恢复物体、相对环境原点”格式，P1 必须改为本项目完整手部状态与命令恢复协议，并核查坐标系和重置顺序，才能注册 B2_v4 任务。
