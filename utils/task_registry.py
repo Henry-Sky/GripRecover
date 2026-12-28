@@ -1,0 +1,30 @@
+"""Discover explicit project task registrations without importing GPU modules on Mac."""
+
+from __future__ import annotations
+
+import importlib
+import pkgutil
+
+import configs
+
+TASK_PREFIX = "Mjlab-B2v4-"
+
+
+def registration_modules() -> list[str]:
+    """Only *_task modules register tasks; recipe factories have no side effects."""
+    return sorted(
+        module.name
+        for module in pkgutil.walk_packages(configs.__path__, configs.__name__ + ".")
+        if module.name.endswith("_task")
+    )
+
+
+def discover_tasks() -> list[str]:
+    modules = registration_modules()
+    for module in modules:
+        importlib.import_module(module)
+    if not modules:
+        return []
+    from mjlab.tasks.registry import list_tasks
+
+    return sorted(task for task in list_tasks() if task.startswith(TASK_PREFIX))

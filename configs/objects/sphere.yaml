@@ -1,8 +1,0 @@
-shape: sphere
-size_m: [0.028]
-mass_kg: 0.05
-friction: [1.0, 0.005, 0.0001]
-contact_material_priority: 1
-rgba: [0.35, 0.85, 0.4, 1.0]
-# An unmarked sphere has no meaningful target orientation.
-orientation_metric: none

@@ -1,120 +1,76 @@
 # GripRecover
 
-GitHub 私有仓库：[Henry-Sky/GripRecover](https://github.com/Henry-Sky/GripRecover)。
+GripRecover 研究五指灵巧手在持续掌内旋转过程中发生局部接触失稳后，如何利用世界模型预测接触变化与物体运动，协调其他手指恢复可控状态，并继续旋转任务。
 
-研究五指 20-DoF 灵巧手在局部接触失稳后，如何利用接触感知世界模型与强化学习恢复稳定并继续原任务。
+项目使用 B2_v4 灵巧手、mjlab 和 MuJoCo Warp，限定为固定手腕、单手、20 个独立关节、刚体物体的仿真实验。首版直接采用持续 Cube Yaw 的任务与训练方案，完成 B2_v4 必要适配。
 
-阶段一工程流程已跑通：Mac 三任务 PPO、交互数据、Pod 世界模型与辅助 PPO、同平台对比及模型回 Mac 回放。Mac/Pod 均为 71 项测试通过；GPU 物理后端尚未实现。研究范围和阶段验收见 [项目实施指导](GripRecover_项目实施指导.md)，协作约定见 [AGENTS.md](AGENTS.md)。
+P0 已初始化 uv 项目并复制 Yaw 必要源码，完成 Mac 依赖安装、静态检查、入口帮助和打包检查。B2_v4 实体、全状态抓取缓存和可运行任务注册将在 P1 接入；当前尚未启动仿真训练。历史手写管线的结果不能作为当前实现的验收结果。
 
-实际结果见 [阶段一对比实验报告](docs/reports/phase-one-comparison.md)：Pod 上 Hold 两方法均 3/3，Reorient/Rotate 均 0/3，当前没有成功率提升证据。
+## 研究流程
 
-后续方案见 [落地计划（待审查）](docs/implementation-plan.md)，包含硬件建模依据、对齐验收与分阶段交付。
+工程与源码复制 → B2_v4 适配、抓取缓存与物理预检 → 持续 Cube Yaw PPO → 旋转失稳基准 → 世界模型 → 模型辅助恢复 → 对比与消融。
 
-三个 PPO 基线的起点、目标、成功/失败条件、观察与评价方式见 [任务定义](docs/ppo-task-definitions.md)。三个环境均已实现工程入口；Rotate 的物理可达性和策略效果仍待验证。
+抓取保持用于缓存审计。首版学习固定方向的持续偏航，课程只调整惩罚权重，以净偏航速度、分窗表现、失败与掉落、净圈数评估。反向 Yaw、三维调姿和真机为后续可选扩展。
 
-已执行的 [阶段一流程](docs/phase-one.md) 为：本机三任务 PPO → 交互数据 → Pod 世界模型与辅助 PPO → 同平台对比 → Mac 回放。后续学习效果与研究对照见 [后续规划](docs/roadmap-current.md)。
+## 项目文档
 
-## 本地使用
+| 文档 | 职责 |
+| --- | --- |
+| [项目指导](docs/GUIDE.md) | 技术方案、复制范围、阶段交付、任务定义和验收标准 |
+| [项目约束](docs/CONSTRAINTS.md) | 研究边界、目录规则、环境、接口与实验约定 |
+| [早期经验](docs/EARLY_LESSONS.md) | 历史结果及条件、失败教训和当前流程调整 |
 
-首次获取代码（需有仓库访问权限和 GitHub SSH 身份）：
+README 提供项目入口；具体参数和验收以指导、约束为准。新增结论连同种子、条件和关键数字更新到经验文档。
+
+## 目录职责与约束
+
+项目根目录就是 GripRecover。`src/` 下直接按功能组织模块。下表包含当前已有目录和后续规划；按当前阶段需要增加文件，不提前实现后续模块。
+
+各目录必要时可根据功能划分子目录，保持职责清晰；按实际需要增加层级，避免重复实现和无用的空目录。
+
+| 路径 | 功能 | 放置约束与状态 |
+| --- | --- | --- |
+| `docs/` | 项目指导、约束与经验 | 已有；只保留上述三份 Markdown，原始结果不放这里 |
+| `model/B2_v4/` | 原始 MJCF、URDF 和网格资产 | 已有 99 个资产文件；保持原样，派生碰撞与场景写在代码中 |
+| `src/` | 仿真、任务、模型与控制的核心实现 | 已有动作和 Yaw 核心模块；直接按功能组织 |
+| `src/robots/b2_v4/` | 模型加载、关节映射、掌部坐标系、碰撞、执行器和物理参数指纹 | 规划；手部适配集中在此，不回写原始资产 |
+| `src/mdp/` | 增量动作、通用事件 | 已复制；训练、评估与回放共用动作契约 |
+| `src/tasks/cube_yaw/` | Yaw 环境、观察、奖励、终止、课程、指标与缓存读取 | 已复制；参数配置放 `configs/`，B2_v4 全状态缓存适配在 P1 完成 |
+| `src/tasks/perturb/` | 扰动注入、失稳事件标签 | P3 创建；正常换指与失稳分别判定 |
+| `src/contacts/` | 接触向量和接触图表示 | P4 创建；保留未接触候选边并使用掩码 |
+| `src/world_model/` | 数据回放、预测模型、模型辅助控制 | P4–P5 创建；使用实际执行动作，不读取未来真值 |
+| `scripts/` | 训练、回放、缓存生成、评估与渲染入口 | 已有训练、回放、列表、评估与检查入口；P4 再增加世界模型入口 |
+| `configs/` | 物理、任务、训练的默认配置及实验覆盖配置 | 已有 Yaw、随机化和 PPO 配置工厂；P1 绑定手部实体并注册任务 |
+| `tests/` | 当前阶段的功能与接口验证 | 已有工程检查与 Linux Yaw 数学/配置测试；物理对照在 P1 增加 |
+| `utils/` | 文件、日志、版本清单和数值保护等通用工具 | 已有运行检查、注册发现、PPO 通用运行器、物理指纹与数值保护 |
+| `data/` | 抓取缓存、轨迹和数据集 | 规划；不入 Git，保存来源、种子、划分和资产版本 |
+| `ckpts/` | 本地保留的策略与模型检查点 | 当前为空；不入 Git，权重须配套归一化、配置和接口元数据 |
+| `logs/` | 训练日志、TensorBoard 和运行配置快照 | 规划；不入 Git，记录版本、种子、课程权重和运行进度 |
+| `outputs/` | 评估结果、原始指标、图表与渲染 | 规划；不入 Git，可复核结论摘要写入经验文档 |
+
+根目录保存 README、`.gitignore`、`pyproject.toml`、`uv.lock`、`.python-version` 和复制代码所需的 `LICENSE`、`NOTICE`。依赖锁文件、源码、测试和必要配置纳入版本管理。
+
+## 本地开发
+
+Python 3.12，依赖使用 uv。Mac 默认只安装原生 MuJoCo 和开发依赖，Linux 按同一锁文件安装固定 CUDA 栈。
 
 ```bash
-git clone git@github.com:Henry-Sky/GripRecover.git
-cd GripRecover
+export UV_CACHE_DIR="$PWD/.uv-cache"
 uv sync --locked
+bash scripts/verify.sh
 ```
 
-在项目根目录执行：
+`verify.sh` 执行静态检查、当前平台测试、任务列表和入口帮助。Linux 专用测试在 Mac 跳过。`scripts/list_envs.py` 当前会明确提示尚无可运行 B2_v4 任务；P1 完成实体与缓存绑定后，通过 `configs/*_task.py` 注册。
 
-```bash
-uv sync --locked
-uv run --locked pytest -q
-uv run --locked ruff check .
-uv run --locked ruff format --check .
-```
+P1 的真实 GPU 冒烟使用 `bash scripts/verify.sh --gpu`，执行 256 环境、2 次迭代。当前 P0 检查不等同于该冒烟，也不代表物理验证完成。P0 实际命令、结果和剩余条件见[指导第 8.1 节](docs/GUIDE.md#81-p0-执行记录)。
 
-Python 固定为 3.12，本机复用现有 uv 管理的 3.12.13。依赖安装到 `.venv/`，下载与构建缓存放在 `.cache/uv/`；两者均不纳入版本控制。无需激活虚拟环境。
+## 开发与实验约束
 
-`pyproject.toml` 的 uv 配置禁止自动下载 Python。其他机器可按 [Pod 运行说明](docs/pod-runbook.md) 显式安装项目内解释器；项目外全局安装仍由用户手动完成。环境检查结果和 Homebrew 安装命令见 [本地环境记录](docs/local-environment.md)。
+- 依赖由 uv 管理。Mac 用于开发、原生 MuJoCo 模型检查和纯函数测试；Linux Pod 用于 mjlab、GPU 仿真与训练。Linux/CUDA 依赖通过环境标记隔离。
+- 每次推进当前指定阶段，前置检查通过后再进入下一阶段；可调参数、频率、单位、坐标系和动作接口统一配置并版本化。
+- 正式训练前完成模型检查、CPU 单环境、批量对照、CPU/GPU 短轨迹与接触对照，以及 Yaw 学习冒烟。
+- 区分工程预检、开发评估和最终盲测。初始化失败计入分母；净偏航排除 reset 跳变，往复运动相互抵消；正式方法比较至少使用三个训练种子。
+- Pod 仅使用一张共享 GPU，不操作其他作业；训练结果与检查点及时取回。启动服务器作业前核对代码与环境。
+- 不在项目外新建目录，不制作备份包；不提交凭据、虚拟环境、依赖缓存及大型运行产物。复制代码保留许可证与已有版权声明。
 
-版本控制、远端地址和同步命令见 [Git 配置记录](docs/git-setup.md)。
-
-## 仿真与预览
-
-基础测试加载 `assets/scenes/smoke.xml`，验证重力、地面接触、数值有限性及稳定落地，模拟 1000 个物理步（2 秒）。此场景只用于环境验证，不包含灵巧手。
-
-打开预览：
-
-```bash
-uv run --locked python -m mujoco.viewer --mjcf=assets/scenes/smoke.xml
-```
-
-Wuji 手模型的预览与控制测试：
-
-```bash
-# 默认手动控制，展开右侧 Control，拖动关节执行器滑块
-uv run --locked mjpython scripts/preview.py
-
-# 自动逐关节演示
-uv run --locked mjpython scripts/preview.py --demo
-
-uv run --locked python scripts/check_hand.py
-```
-
-滑块数值是关节目标角度（rad）。默认模式会保留手动输入；`--demo` 自动覆盖目标，`--static` 锁定初始姿态。修改后请关闭旧的预览进程并重新启动。手掌和手腕固定，关节控制请使用右侧 Control，而非拖动掌体。
-
-模型与资产已固定上游版本，细节和测试结果见 [手模型说明](docs/robot-model.md)。已验证静态渲染，`mjpython` 预览程序运行并正常退出；交互窗口的屏幕观察尚未验收。macOS 自编脚本若使用 `mujoco.viewer.launch_passive()`，应通过 `uv run mjpython <脚本路径>` 启动。
-
-Mac 用于单环境开发与展示，A800 用于后续并行训练。PyTorch 与 PPO 为可选项目依赖；CUDA 构建与 GPU 仿真后端尚未选定，待服务器实际验证。
-
-## 立方体与 Hold
-
-```bash
-# 手动调节关节；按 G 恢复初始抓取
-uv run --locked mjpython scripts/preview.py --task hold
-
-# 固定抓取目标回放；此模式覆盖手动输入
-uv run --locked mjpython scripts/preview.py --task hold --static
-
-# 无界面完整回合验证
-uv run --locked python scripts/check_hold.py --episodes 10
-```
-
-物体使用自由关节，通过重力与接触获得初始抓取。固定目标控制在 10 个微小初始扰动回合中均满足连续 3 秒保持条件，这是工程验证；尚未训练策略或验证失稳恢复。观察、成功条件与结果见 [Hold 任务说明](docs/hold-task.md)。
-
-## 圆柱、球与控制对照
-
-```bash
-uv run --locked mjpython scripts/preview.py --task hold --object cylinder
-uv run --locked mjpython scripts/preview.py --task hold --object sphere
-uv run --locked python scripts/evaluate_hold.py
-```
-
-已将物体、抓取姿态和初始变化分开配置，并实现固定目标、开手和随机动作的相同初始化对照。定义与统计方式见 [多物体 Hold 说明](docs/hold-objects.md)。
-
-改进前的 900 项工程对照已完成：每种物体 100 次初始化设置下，固定目标保持成功为立方体 100、圆柱 85、球 100；圆柱的 14 次初始化失败仍保留在分母中。结果不代表学习或恢复能力，详见 [完整分条件结果](docs/hold-baselines-results.md)。
-
-圆柱默认准备抓取已依据开发集冻结改进。在新的种子 200–219、五种变化下，同一批 100 次尝试的原姿态初始化/保持为 80/77，新姿态为 100/100；原姿态及验证协议见 [圆柱抓取记录](docs/cylinder-grasp.md)。
-
-## Reorient 原型
-
-```bash
-uv run --locked mjpython scripts/preview.py --task reorient
-
-# 自动播放已验证的 seed=0 单轨迹；结束后暂停，G 从初始抓取重放
-uv run --locked mjpython scripts/preview.py --task reorient --replay
-
-# 无界面重新初始化并保存完整轨迹
-uv run --locked python scripts/replay_reorient.py
-```
-
-默认手动调节关节，青色框为目标姿态。`--replay` 通过受限关节命令完成一个约 15° 的目标，尚无收敛的通用调姿策略。任务语义见 [Reorient 说明](docs/reorient-task.md)，轨迹证据与适用范围见 [可达性记录](docs/reorient-reachability.md)。
-
-## 本地 PPO 短训练
-
-```bash
-uv sync --locked --extra rl
-uv run --locked --extra rl python scripts/check_ppo.py --output outputs/ppo_smoke
-```
-
-包含三训练种子的采样、优化、保存、继续训练和同初态固定抓取对照。训练预算用于检查工程链路，不保证任务成功。单独训练、模型回放、观察契约和恢复语义见 [本地 PPO 说明](docs/ppo-local.md)。
+`.gitignore` 屏蔽本地环境、缓存、数据和运行产物；它不负责结果备份，也不能移除已经被 Git 跟踪的敏感文件。

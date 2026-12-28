@@ -1,0 +1,278 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="B2 Windows">
+  <compiler angle="radian" eulerseq="xyz" autolimits="true" balanceinertia="true" boundinertia="1e-8" />
+  <asset>
+    <mesh name="part_001_1_hand_urdf" file="meshes/part_001_1_hand_urdf.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_078_surface_shell_132" file="meshes/part_078_surface_shell_132.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_083_8_hand_urdf" file="meshes/part_083_8_hand_urdf.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_084_9_hand_urdf" file="meshes/part_084_9_hand_urdf.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_085_10_hand_urdf" file="meshes/part_085_10_hand_urdf.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_086_surface_shell_145" file="meshes/part_086_surface_shell_145.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_087_surface_shell_146" file="meshes/part_087_surface_shell_146.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_088_surface_shell_147" file="meshes/part_088_surface_shell_147.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_089_surface_shell_148" file="meshes/part_089_surface_shell_148.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_090_surface_shell_149" file="meshes/part_090_surface_shell_149.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_091_surface_shell_152" file="meshes/part_091_surface_shell_152.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_092_surface_shell_153" file="meshes/part_092_surface_shell_153.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_093_surface_shell_154" file="meshes/part_093_surface_shell_154.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_094_surface_shell_155" file="meshes/part_094_surface_shell_155.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_095_surface_shell_156" file="meshes/part_095_surface_shell_156.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_096_7_hand_urdf" file="meshes/part_096_7_hand_urdf.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_021_2_4_hand_urdf" file="meshes/part_021_2_4_hand_urdf.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_022_surface_shell_053" file="meshes/part_022_surface_shell_053.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_023_surface_shell_054" file="meshes/part_023_surface_shell_054.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_024_surface_shell_055" file="meshes/part_024_surface_shell_055.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_025_surface_shell_056" file="meshes/part_025_surface_shell_056.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_026_surface_shell_057" file="meshes/part_026_surface_shell_057.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_027_2_5_hand_urdf" file="meshes/part_027_2_5_hand_urdf.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_028_surface_shell_062" file="meshes/part_028_surface_shell_062.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_029_surface_shell_063" file="meshes/part_029_surface_shell_063.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_030_surface_shell_064" file="meshes/part_030_surface_shell_064.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_031_surface_shell_065" file="meshes/part_031_surface_shell_065.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_032_surface_shell_066" file="meshes/part_032_surface_shell_066.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_033_2_6_hand_urdf" file="meshes/part_033_2_6_hand_urdf.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_034_surface_shell_070" file="meshes/part_034_surface_shell_070.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_035_surface_shell_071" file="meshes/part_035_surface_shell_071.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_036_surface_shell_072" file="meshes/part_036_surface_shell_072.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_037_surface_shell_073" file="meshes/part_037_surface_shell_073.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_038_surface_shell_074" file="meshes/part_038_surface_shell_074.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_039_2_3_hand_urdf" file="meshes/part_039_2_3_hand_urdf.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_002_4_hand_urdf" file="meshes/part_002_4_hand_urdf.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_003_surface_shell_026" file="meshes/part_003_surface_shell_026.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_004_surface_shell_027" file="meshes/part_004_surface_shell_027.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_005_surface_shell_028" file="meshes/part_005_surface_shell_028.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_006_surface_shell_029" file="meshes/part_006_surface_shell_029.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_007_surface_shell_030" file="meshes/part_007_surface_shell_030.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_010_surface_shell_036" file="meshes/part_010_surface_shell_036.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_011_surface_shell_037" file="meshes/part_011_surface_shell_037.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_012_surface_shell_038" file="meshes/part_012_surface_shell_038.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_013_surface_shell_039" file="meshes/part_013_surface_shell_039.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_008_5_hand_urdf" file="meshes/part_008_5_hand_urdf.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_016_surface_shell_044" file="meshes/part_016_surface_shell_044.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_017_surface_shell_045" file="meshes/part_017_surface_shell_045.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_018_surface_shell_046" file="meshes/part_018_surface_shell_046.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_019_surface_shell_047" file="meshes/part_019_surface_shell_047.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_014_6_hand_urdf" file="meshes/part_014_6_hand_urdf.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_009_surface_shell_035" file="meshes/part_009_surface_shell_035.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_020_3_hand_urdf" file="meshes/part_020_3_hand_urdf.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_015_surface_shell_043" file="meshes/part_015_surface_shell_043.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_040_3_4_hand_urdf" file="meshes/part_040_3_4_hand_urdf.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_041_surface_shell_080" file="meshes/part_041_surface_shell_080.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_046_3_5_hand_urdf" file="meshes/part_046_3_5_hand_urdf.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_052_3_6_hand_urdf" file="meshes/part_052_3_6_hand_urdf.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_047_surface_shell_089" file="meshes/part_047_surface_shell_089.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_058_3_3_hand_urdf" file="meshes/part_058_3_3_hand_urdf.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_053_surface_shell_097" file="meshes/part_053_surface_shell_097.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_060_surface_shell_107" file="meshes/part_060_surface_shell_107.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_059_4_4_hand_urdf" file="meshes/part_059_4_4_hand_urdf.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_065_4_5_hand_urdf" file="meshes/part_065_4_5_hand_urdf.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_071_4_6_hand_urdf" file="meshes/part_071_4_6_hand_urdf.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_066_surface_shell_116" file="meshes/part_066_surface_shell_116.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_072_surface_shell_124" file="meshes/part_072_surface_shell_124.stl" scale="0.001 0.001 0.001" />
+    <mesh name="part_077_4_3_hand_urdf" file="meshes/part_077_4_3_hand_urdf.stl" scale="0.001 0.001 0.001" />
+    <texture type="skybox" builtin="gradient" rgb1="0.95 0.95 0.95" rgb2="1.0 1.0 1.0" width="512" height="3072" />
+  </asset>
+  <worldbody>
+    <body name="base_link" pos="0 0 0" quat="0 0 1 0">
+      <inertial pos="0.0082320865 -0.0053108515 0.0082397069" mass="0.089689826" quat="0.94570092 -0.073374044 -0.28714897 0.13345965" diaginertia="8.7611731e-05 0.0001191507 5.35237e-05" />
+      <geom name="base_link_mesh_1" type="mesh" mesh="part_001_1_hand_urdf" pos="-0.00031987762 -0.0066698122 0.0035179138" euler="0 0 0" group="1" contype="0" conaffinity="0" />
+      <body name="thumb_J1" pos="0.029395066 0.0079801878 0.014839776" euler="1.7357225e-10 0.26179939 0">
+        <joint name="thumb_J1_joint" type="hinge" pos="0 0 0" axis="0 0 1" range="-0.875 2.28" limited="true" actuatorfrcrange="-10 10" actuatorfrclimited="true" armature="0.00006" damping="0.002" />
+        <inertial pos="0.016405527 -0.0013408685 0.0054319311" mass="0.0035029492" quat="0.99017611 -0.0095062179 0.06668882 -0.12252964" diaginertia="2.3676456e-07 3.6232062e-07 3.1772188e-07" />
+        <geom name="thumb_J1_mesh_1" type="mesh" mesh="part_078_surface_shell_132" pos="-0.025772118 -0.01465 -0.018626872" euler="-1.6765792e-10 -0.26179939 0" group="1" contype="0" conaffinity="0" />
+        <geom name="thumb_J1_mesh_2" type="mesh" mesh="part_083_8_hand_urdf" pos="-0.025772118 -0.01465 -0.018626872" euler="-1.6765792e-10 -0.26179939 0" group="1" contype="0" conaffinity="0" />
+        <body name="thumb_J2" pos="0.0323 -0.0094 0.00505" euler="-1.5707963 0 -0.26179939">
+          <joint name="thumb_J2_joint" type="hinge" pos="0 0 0" axis="0 0 1" range="-0.175 1.75" limited="true" actuatorfrcrange="-10 10" actuatorfrclimited="true" armature="0.00006" damping="0.002" />
+          <inertial pos="0.014735859 0.00068752312 0.0081311563" mass="0.0058718643" quat="0.95477847 0.22674729 0.13134571 0.1404708" diaginertia="3.7839036e-07 7.7278197e-07 7.5436013e-07" />
+          <geom name="thumb_J2_mesh_1" type="mesh" mesh="part_084_9_hand_urdf" pos="-0.062221384 0.0078399322 -0.00525" euler="1.5707963 0 0" group="1" contype="0" conaffinity="0" />
+          <body name="thumb_J3" pos="0.029394778 0.0015718521 0.015472601" euler="0.76806752 0.18405004 0">
+            <joint name="thumb_J3_joint" type="hinge" pos="0 0 0" axis="0 0 1" range="-0.175 1.75" limited="true" actuatorfrcrange="-10 10" actuatorfrclimited="true" armature="0.00006" damping="0.002" />
+            <inertial pos="0.016778833 0.00068256203 -0.0079049064" mass="0.0037789484" quat="0.97412282 0.0013745202 0.22600745 0.0018644972" diaginertia="2.469322e-07 3.9011487e-07 3.3380688e-07" />
+            <geom name="thumb_J3_mesh_1" type="mesh" mesh="part_085_10_hand_urdf" pos="-0.086544072 -0.0098886109 -0.035701191" euler="0.81123762 -0.12749255 0.13310249" group="1" contype="0" conaffinity="0" />
+            <geom name="thumb_J3_mesh_2" type="mesh" mesh="part_086_surface_shell_145" pos="-0.086544072 -0.0098886109 -0.035701191" euler="0.81123762 -0.12749255 0.13310249" group="1" contype="0" conaffinity="0" />
+            <geom name="thumb_J3_mesh_3" type="mesh" mesh="part_087_surface_shell_146" pos="-0.086544072 -0.0098886109 -0.035701191" euler="0.81123762 -0.12749255 0.13310249" group="1" contype="0" conaffinity="0" />
+            <geom name="thumb_J3_mesh_4" type="mesh" mesh="part_088_surface_shell_147" pos="-0.086544072 -0.0098886109 -0.035701191" euler="0.81123762 -0.12749255 0.13310249" group="1" contype="0" conaffinity="0" />
+            <geom name="thumb_J3_mesh_5" type="mesh" mesh="part_089_surface_shell_148" pos="-0.086544072 -0.0098886109 -0.035701191" euler="0.81123762 -0.12749255 0.13310249" group="1" contype="0" conaffinity="0" />
+            <geom name="thumb_J3_mesh_6" type="mesh" mesh="part_090_surface_shell_149" pos="-0.086544072 -0.0098886109 -0.035701191" euler="0.81123762 -0.12749255 0.13310249" group="1" contype="0" conaffinity="0" />
+            <body name="thumb_J4" pos="0.028100073 0.0053240841 0.00082499996">
+              <joint name="thumb_J4_joint" type="hinge" pos="0 0 0" axis="0 0 1" range="-0.628 1.75" limited="true" actuatorfrcrange="-10 10" actuatorfrclimited="true" armature="0.00006" damping="0.002" />
+              <inertial pos="0.019301532 0.0032676924 -0.0088141331" mass="0.0038506444" quat="0.99135336 0.023091311 0.11927672 0.049581946" diaginertia="1.2349324e-07 3.4487465e-07 3.0305847e-07" />
+              <geom name="thumb_J4_mesh_1" type="mesh" mesh="part_091_surface_shell_152" pos="-0.11464415 -0.015212695 -0.036526191" euler="0.81123762 -0.12749255 0.13310249" group="1" contype="0" conaffinity="0" />
+              <geom name="thumb_J4_mesh_2" type="mesh" mesh="part_092_surface_shell_153" pos="-0.11464415 -0.015212695 -0.036526191" euler="0.81123762 -0.12749255 0.13310249" group="1" contype="0" conaffinity="0" />
+              <geom name="thumb_J4_mesh_3" type="mesh" mesh="part_093_surface_shell_154" pos="-0.11464415 -0.015212695 -0.036526191" euler="0.81123762 -0.12749255 0.13310249" group="1" contype="0" conaffinity="0" />
+              <geom name="thumb_J4_mesh_4" type="mesh" mesh="part_094_surface_shell_155" pos="-0.11464415 -0.015212695 -0.036526191" euler="0.81123762 -0.12749255 0.13310249" group="1" contype="0" conaffinity="0" />
+              <geom name="thumb_J4_mesh_5" type="mesh" mesh="part_095_surface_shell_156" pos="-0.11464415 -0.015212695 -0.036526191" euler="0.81123762 -0.12749255 0.13310249" group="1" contype="0" conaffinity="0" />
+              <geom name="thumb_J4_mesh_6" type="mesh" mesh="part_096_7_hand_urdf" pos="-0.11464415 -0.015212695 -0.036526191" euler="0.81123762 -0.12749255 0.13310249" group="1" contype="0" conaffinity="0" />
+              <site name="thumb_tip" pos="0.0341245456672 0.00425206742555 -0.0093635089318" size="0.002" rgba="0.25 0.7 1 1" />
+              <geom name="thumb_contact_4" type="capsule" fromto="0 0 0 0.0341245456672 0.00425206742555 -0.0093635089318" size="0.0075" mass="0" contype="1" conaffinity="30" group="3" rgba="0 0 0 0" solref="0.006 1" friction="0.65 0.01 0.001" />
+            </body>
+            <geom name="thumb_contact_3" type="capsule" fromto="0 0 0 0.028100073 0.0053240841 0.00082499996" size="0.0075" mass="0" contype="1" conaffinity="30" group="3" rgba="0 0 0 0" solref="0.006 1" friction="0.65 0.01 0.001" />
+          </body>
+          <geom name="thumb_contact_2" type="capsule" fromto="0 0 0 0.029394778 0.0015718521 0.015472601" size="0.0075" mass="0" contype="1" conaffinity="30" group="3" rgba="0 0 0 0" solref="0.006 1" friction="0.65 0.01 0.001" />
+        </body>
+      </body>
+      <body name="index_J1" pos="0.042456275 0.0043301878 -0.035684655" euler="1.5707963 1.5707963 0">
+        <joint name="index_J1_joint" type="hinge" pos="0 0 0" axis="0 0 1" range="-0.175 1.75" limited="true" actuatorfrcrange="-10 10" actuatorfrclimited="true" armature="0.00006" damping="0.002" />
+        <inertial pos="0.0008959862 -0.01111754 -0.0092876718" mass="0.0026831491" quat="0.92755443 -0.1294213 -0.076807848 0.34204308" diaginertia="2.1958784e-07 1.6247412e-07 1.7913291e-07" />
+        <geom name="index_J1_mesh_1" type="mesh" mesh="part_021_2_4_hand_urdf" pos="-0.011 0.039202569 -0.042776152" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+        <geom name="index_J1_mesh_2" type="mesh" mesh="part_022_surface_shell_053" pos="-0.011 0.039202569 -0.042776152" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+        <geom name="index_J1_mesh_3" type="mesh" mesh="part_023_surface_shell_054" pos="-0.011 0.039202569 -0.042776152" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+        <geom name="index_J1_mesh_4" type="mesh" mesh="part_024_surface_shell_055" pos="-0.011 0.039202569 -0.042776152" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+        <geom name="index_J1_mesh_5" type="mesh" mesh="part_025_surface_shell_056" pos="-0.011 0.039202569 -0.042776152" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+        <geom name="index_J1_mesh_6" type="mesh" mesh="part_026_surface_shell_057" pos="-0.011 0.039202569 -0.042776152" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+        <body name="index_J2" pos="0.0094 -0.0243 -0.00885" euler="-3.1415927 1.5707963 0">
+          <joint name="index_J2_joint" type="hinge" pos="0 0 0" axis="0 0 1" range="-0.471 0.471" limited="true" actuatorfrcrange="-10 10" actuatorfrclimited="true" armature="0.00006" damping="0.002" />
+          <inertial pos="0.00013126364 0.011743135 -0.011491023" mass="0.005733249" quat="0.98949195 -0.13971288 0.035924659 0.0097676704" diaginertia="7.015504e-07 4.8260791e-07 7.6986155e-07" />
+          <geom name="index_J2_mesh_1" type="mesh" mesh="part_027_2_5_hand_urdf" pos="-0.033926152 -0.063502569 -0.0204" euler="1.5707963 0 0" group="1" contype="0" conaffinity="0" />
+          <body name="index_J3" pos="0.0105 0.0248 -0.00973" euler="3.1415927 1.5707963 0">
+            <joint name="index_J3_joint" type="hinge" pos="0 0 0" axis="0 0 1" range="-0.175 2" limited="true" actuatorfrcrange="-10 10" actuatorfrclimited="true" armature="0.00006" damping="0.002" />
+            <inertial pos="-0.0020986694 -0.016632329 -0.009739592" mass="0.003778947" quat="0.97091745 0.21874001 -0.031444234 -0.09210528" diaginertia="3.9186759e-07 2.4840564e-07 3.3427208e-07" />
+            <geom name="index_J3_mesh_1" type="mesh" mesh="part_028_surface_shell_062" pos="-0.01067 0.088302569 -0.044426152" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+            <geom name="index_J3_mesh_2" type="mesh" mesh="part_029_surface_shell_063" pos="-0.01067 0.088302569 -0.044426152" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+            <geom name="index_J3_mesh_3" type="mesh" mesh="part_030_surface_shell_064" pos="-0.01067 0.088302569 -0.044426152" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+            <geom name="index_J3_mesh_4" type="mesh" mesh="part_031_surface_shell_065" pos="-0.01067 0.088302569 -0.044426152" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+            <geom name="index_J3_mesh_5" type="mesh" mesh="part_032_surface_shell_066" pos="-0.01067 0.088302569 -0.044426152" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+            <geom name="index_J3_mesh_6" type="mesh" mesh="part_033_2_6_hand_urdf" pos="-0.01067 0.088302569 -0.044426152" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+            <body name="index_J4" pos="0.00041 -0.0287 -0.001075">
+              <joint name="index_J4_joint" type="hinge" pos="0 0 0" axis="0 0 1" range="-0.628 2" limited="true" actuatorfrcrange="-10 10" actuatorfrclimited="true" armature="0.00006" damping="0.002" />
+              <inertial pos="-0.00037364682 -0.019573226 -0.0088210794" mass="0.0038506438" quat="0.99151903 0.11541564 -0.035509206 -0.048045214" diaginertia="3.4557493e-07 1.2400675e-07 3.0243155e-07" />
+              <geom name="index_J4_mesh_1" type="mesh" mesh="part_034_surface_shell_070" pos="-0.01108 0.11700257 -0.043351152" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+              <geom name="index_J4_mesh_2" type="mesh" mesh="part_035_surface_shell_071" pos="-0.01108 0.11700257 -0.043351152" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+              <geom name="index_J4_mesh_3" type="mesh" mesh="part_036_surface_shell_072" pos="-0.01108 0.11700257 -0.043351152" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+              <geom name="index_J4_mesh_4" type="mesh" mesh="part_037_surface_shell_073" pos="-0.01108 0.11700257 -0.043351152" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+              <geom name="index_J4_mesh_5" type="mesh" mesh="part_038_surface_shell_074" pos="-0.01108 0.11700257 -0.043351152" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+              <geom name="index_J4_mesh_6" type="mesh" mesh="part_039_2_3_hand_urdf" pos="-0.01108 0.11700257 -0.043351152" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+              <site name="index_tip" pos="-0.00216104035737 -0.0343020180944 -0.00961195595292" size="0.002" rgba="0.25 0.7 1 1" />
+              <geom name="index_contact_4" type="capsule" fromto="0 0 0 -0.00216104035737 -0.0343020180944 -0.00961195595292" size="0.0075" mass="0" contype="2" conaffinity="29" group="3" rgba="0 0 0 0" solref="0.006 1" friction="0.65 0.01 0.001" />
+            </body>
+            <geom name="index_contact_3" type="capsule" fromto="0 0 0 0.00041 -0.0287 -0.001075" size="0.0075" mass="0" contype="2" conaffinity="29" group="3" rgba="0 0 0 0" solref="0.006 1" friction="0.65 0.01 0.001" />
+          </body>
+          <geom name="index_contact_2" type="capsule" fromto="0 0 0 0.0105 0.0248 -0.00973" size="0.0075" mass="0" contype="2" conaffinity="29" group="3" rgba="0 0 0 0" solref="0.006 1" friction="0.65 0.01 0.001" />
+        </body>
+      </body>
+      <body name="middle_J1" pos="0.020012326 0.0043301878 -0.03725008" euler="1.5707963 1.5707963 0">
+        <joint name="middle_J1_joint" type="hinge" pos="0 0 0" axis="0 0 1" range="-0.175 1.75" limited="true" actuatorfrcrange="-10 10" actuatorfrclimited="true" armature="0.00006" damping="0.002" />
+        <inertial pos="0.00089876846 -0.011482274 -0.0093180969" mass="0.0026988233" quat="0.98182499 -0.044901995 -0.014272417 0.18384721" diaginertia="2.5782657e-07 1.7793979e-07 2.2854092e-07" />
+        <geom name="middle_J1_mesh_1" type="mesh" mesh="part_002_4_hand_urdf" pos="-0.011 0.040767994 -0.020332203" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+        <geom name="middle_J1_mesh_2" type="mesh" mesh="part_003_surface_shell_026" pos="-0.011 0.040767994 -0.020332203" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+        <geom name="middle_J1_mesh_3" type="mesh" mesh="part_004_surface_shell_027" pos="-0.011 0.040767994 -0.020332203" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+        <geom name="middle_J1_mesh_4" type="mesh" mesh="part_005_surface_shell_028" pos="-0.011 0.040767994 -0.020332203" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+        <geom name="middle_J1_mesh_5" type="mesh" mesh="part_006_surface_shell_029" pos="-0.011 0.040767994 -0.020332203" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+        <geom name="middle_J1_mesh_6" type="mesh" mesh="part_007_surface_shell_030" pos="-0.011 0.040767994 -0.020332203" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+        <geom name="middle_J1_mesh_7" type="mesh" mesh="part_010_surface_shell_036" pos="-0.011 0.040767994 -0.020332203" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+        <geom name="middle_J1_mesh_8" type="mesh" mesh="part_011_surface_shell_037" pos="-0.011 0.040767994 -0.020332203" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+        <geom name="middle_J1_mesh_9" type="mesh" mesh="part_012_surface_shell_038" pos="-0.011 0.040767994 -0.020332203" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+        <geom name="middle_J1_mesh_10" type="mesh" mesh="part_013_surface_shell_039" pos="-0.011 0.040767994 -0.020332203" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+        <body name="middle_J2" pos="0.0094 -0.0243 -0.00885" euler="-3.1415927 1.5707963 0">
+          <joint name="middle_J2_joint" type="hinge" pos="0 0 0" axis="0 0 1" range="-0.471 0.471" limited="true" actuatorfrcrange="-10 10" actuatorfrclimited="true" armature="0.00006" damping="0.002" />
+          <inertial pos="0.00013126394 0.011743134 -0.011491024" mass="0.0057332461" quat="0.98949195 -0.13971294 0.035924604 0.0097676675" diaginertia="7.0155021e-07 4.8260779e-07 7.6986145e-07" />
+          <geom name="middle_J2_mesh_1" type="mesh" mesh="part_008_5_hand_urdf" pos="-0.011482203 -0.065067994 -0.0204" euler="1.5707963 0 0" group="1" contype="0" conaffinity="0" />
+          <body name="middle_J3" pos="0.0105 0.0248 -0.00973" euler="3.1415927 1.5707963 0">
+            <joint name="middle_J3_joint" type="hinge" pos="0 0 0" axis="0 0 1" range="-0.175 2" limited="true" actuatorfrcrange="-10 10" actuatorfrclimited="true" armature="0.00006" damping="0.002" />
+            <inertial pos="-0.002098294 -0.016767063 -0.0097163185" mass="0.0037789502" quat="0.97761785 0.19499457 -0.020034519 -0.076413807" diaginertia="4.0628398e-07 2.4857066e-07 3.5069284e-07" />
+            <geom name="middle_J3_mesh_1" type="mesh" mesh="part_016_surface_shell_044" pos="-0.01067 0.089867994 -0.021982203" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+            <geom name="middle_J3_mesh_2" type="mesh" mesh="part_017_surface_shell_045" pos="-0.01067 0.089867994 -0.021982203" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+            <geom name="middle_J3_mesh_3" type="mesh" mesh="part_018_surface_shell_046" pos="-0.01067 0.089867994 -0.021982203" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+            <geom name="middle_J3_mesh_4" type="mesh" mesh="part_019_surface_shell_047" pos="-0.01067 0.089867994 -0.021982203" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+            <geom name="middle_J3_mesh_5" type="mesh" mesh="part_014_6_hand_urdf" pos="-0.01067 0.089867994 -0.021982203" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+            <geom name="middle_J3_mesh_6" type="mesh" mesh="part_009_surface_shell_035" pos="-0.01067 0.089867994 -0.021982203" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+            <body name="middle_J4" pos="0.00041 -0.0287 0">
+              <joint name="middle_J4_joint" type="hinge" pos="0 0 0" axis="0 0 1" range="-0.628 2" limited="true" actuatorfrcrange="-10 10" actuatorfrclimited="true" armature="0.00006" damping="0.002" />
+              <inertial pos="-0.00038083485 -0.019538734 -0.0098589437" mass="0.0038349688" quat="0.99227287 0.11137702 -0.034649264 -0.042298133" diaginertia="3.5887504e-07 1.2174528e-07 3.1863801e-07" />
+              <geom name="middle_J4_mesh_1" type="mesh" mesh="part_020_3_hand_urdf" pos="-0.01108 0.11856799 -0.021982203" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+              <geom name="middle_J4_mesh_2" type="mesh" mesh="part_015_surface_shell_043" pos="-0.01108 0.11856799 -0.021982203" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+              <site name="middle_tip" pos="-0.00215872908228 -0.0343036274472 -0.010594136072" size="0.002" rgba="0.25 0.7 1 1" />
+              <geom name="middle_contact_4" type="capsule" fromto="0 0 0 -0.00215872908228 -0.0343036274472 -0.010594136072" size="0.0075" mass="0" contype="4" conaffinity="27" group="3" rgba="0 0 0 0" solref="0.006 1" friction="0.65 0.01 0.001" />
+            </body>
+            <geom name="middle_contact_3" type="capsule" fromto="0 0 0 0.00041 -0.0287 0" size="0.0075" mass="0" contype="4" conaffinity="27" group="3" rgba="0 0 0 0" solref="0.006 1" friction="0.65 0.01 0.001" />
+          </body>
+          <geom name="middle_contact_2" type="capsule" fromto="0 0 0 0.0105 0.0248 -0.00973" size="0.0075" mass="0" contype="4" conaffinity="27" group="3" rgba="0 0 0 0" solref="0.006 1" friction="0.65 0.01 0.001" />
+        </body>
+      </body>
+      <body name="ring_J1" pos="-0.0024584532 0.0043301878 -0.033718413" euler="1.5707963 1.5707963 0">
+        <joint name="ring_J1_joint" type="hinge" pos="0 0 0" axis="0 0 1" range="-0.175 1.75" limited="true" actuatorfrcrange="-10 10" actuatorfrclimited="true" armature="0.00006" damping="0.002" />
+        <inertial pos="0.00091741067 -0.0110721 -0.0093151639" mass="0.0026674747" quat="0.92774794 -0.14873889 -0.091171987 0.32992146" diaginertia="2.2115286e-07 1.630639e-07 1.807865e-07" />
+        <geom name="ring_J1_mesh_1" type="mesh" mesh="part_040_3_4_hand_urdf" pos="-0.011 0.037236326 0.0021385756" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+        <geom name="ring_J1_mesh_2" type="mesh" mesh="part_041_surface_shell_080" pos="-0.011 0.037236326 0.0021385756" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+        <body name="ring_J2" pos="0.0094 -0.0243 -0.00885" euler="-3.1415927 1.5707963 0">
+          <joint name="ring_J2_joint" type="hinge" pos="0 0 0" axis="0 0 1" range="-0.471 0.471" limited="true" actuatorfrcrange="-10 10" actuatorfrclimited="true" armature="0.00006" damping="0.002" />
+          <inertial pos="0.00013126413 0.011743133 -0.011491023" mass="0.0057332477" quat="0.98949194 -0.13971295 0.035924669 0.0097676812" diaginertia="7.0155021e-07 4.8260788e-07 7.6986144e-07" />
+          <geom name="ring_J2_mesh_1" type="mesh" mesh="part_046_3_5_hand_urdf" pos="0.010988576 -0.061536326 -0.0204" euler="1.5707963 0 0" group="1" contype="0" conaffinity="0" />
+          <body name="ring_J3" pos="0.0105 0.0248 -0.00973" euler="3.1415927 1.5707963 0">
+            <joint name="ring_J3_joint" type="hinge" pos="0 0 0" axis="0 0 1" range="-0.175 2" limited="true" actuatorfrcrange="-10 10" actuatorfrclimited="true" armature="0.00006" damping="0.002" />
+            <inertial pos="-0.0021145099 -0.016599866 -0.0097010983" mass="0.0037632762" quat="0.97521345 0.20326428 -0.024608453 -0.083885542" diaginertia="3.9831135e-07 2.4687587e-07 3.4295427e-07" />
+            <geom name="ring_J3_mesh_1" type="mesh" mesh="part_052_3_6_hand_urdf" pos="-0.01067 0.086336326 0.0004885756" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+            <geom name="ring_J3_mesh_2" type="mesh" mesh="part_047_surface_shell_089" pos="-0.01067 0.086336326 0.0004885756" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+            <body name="ring_J4" pos="0.00041 -0.0287 0">
+              <joint name="ring_J4_joint" type="hinge" pos="0 0 0" axis="0 0 1" range="-0.628 1.75" limited="true" actuatorfrcrange="-10 10" actuatorfrclimited="true" armature="0.00006" damping="0.002" />
+              <inertial pos="-0.00038083572 -0.019538734 -0.0098589432" mass="0.0038349668" quat="0.99227288 0.11137699 -0.034649245 -0.042298069" diaginertia="3.5887499e-07 1.217452e-07 3.18638e-07" />
+              <geom name="ring_J4_mesh_1" type="mesh" mesh="part_058_3_3_hand_urdf" pos="-0.01108 0.11503633 0.0004885756" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+              <geom name="ring_J4_mesh_2" type="mesh" mesh="part_053_surface_shell_097" pos="-0.01108 0.11503633 0.0004885756" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+              <site name="ring_tip" pos="-0.00215872967943 -0.0343036186801 -0.0105941364592" size="0.002" rgba="0.25 0.7 1 1" />
+              <geom name="ring_contact_4" type="capsule" fromto="0 0 0 -0.00215872967943 -0.0343036186801 -0.0105941364592" size="0.0075" mass="0" contype="8" conaffinity="23" group="3" rgba="0 0 0 0" solref="0.006 1" friction="0.65 0.01 0.001" />
+            </body>
+            <geom name="ring_contact_3" type="capsule" fromto="0 0 0 0.00041 -0.0287 0" size="0.0075" mass="0" contype="8" conaffinity="23" group="3" rgba="0 0 0 0" solref="0.006 1" friction="0.65 0.01 0.001" />
+          </body>
+          <geom name="ring_contact_2" type="capsule" fromto="0 0 0 0.0105 0.0248 -0.00973" size="0.0075" mass="0" contype="8" conaffinity="23" group="3" rgba="0 0 0 0" solref="0.006 1" friction="0.65 0.01 0.001" />
+        </body>
+      </body>
+      <body name="little_J1" pos="-0.026420347 0.0043301878 -0.028066369" euler="-1.5707963 -1.5707963 0">
+        <joint name="little_J1_joint" type="hinge" pos="0 0 0" axis="0 0 -1" range="-0.175 1.75" limited="true" actuatorfrcrange="-10 10" actuatorfrclimited="true" armature="0.00006" damping="0.002" />
+        <inertial pos="0.00091741074 0.011072101 0.0079651641" mass="0.0026674742" quat="0.92774796 -0.14873907 0.091172022 -0.32992132" diaginertia="2.2115289e-07 1.6306392e-07 1.8078652e-07" />
+        <geom name="little_J1_mesh_1" type="mesh" mesh="part_060_surface_shell_107" pos="-0.011 -0.031584282 -0.026100469" euler="1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+        <geom name="little_J1_mesh_2" type="mesh" mesh="part_059_4_4_hand_urdf" pos="-0.011 -0.031584282 -0.026100469" euler="1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+        <body name="little_J2" pos="0.0094 0.0243 0.0075" euler="0 1.5707963 0">
+          <joint name="little_J2_joint" type="hinge" pos="0 0 0" axis="0 0 1" range="-0.471 0.471" limited="true" actuatorfrcrange="-10 10" actuatorfrclimited="true" armature="0.00006" damping="0.002" />
+          <inertial pos="0.00013126498 0.011743131 -0.011491023" mass="0.005733248" quat="0.98949194 -0.13971293 0.035924655 0.0097677235" diaginertia="7.0155017e-07 4.8260782e-07 7.6986139e-07" />
+          <geom name="little_J2_mesh_1" type="mesh" mesh="part_065_4_5_hand_urdf" pos="0.033600469 -0.055884282 -0.0204" euler="1.5707963 0 0" group="1" contype="0" conaffinity="0" />
+          <body name="little_J3" pos="0.0105 0.0248 -0.00973" euler="3.1415927 1.5707963 0">
+            <joint name="little_J3_joint" type="hinge" pos="0 0 0" axis="0 0 1" range="-0.175 2" limited="true" actuatorfrcrange="-10 10" actuatorfrclimited="true" armature="0.00006" damping="0.002" />
+            <inertial pos="-0.0021145121 -0.016599871 -0.0097010973" mass="0.0037632728" quat="0.97521346 0.20326428 -0.024608292 -0.083885416" diaginertia="3.9831121e-07 2.4687573e-07 3.4295417e-07" />
+            <geom name="little_J3_mesh_1" type="mesh" mesh="part_071_4_6_hand_urdf" pos="-0.01067 0.080684282 0.023100469" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+            <geom name="little_J3_mesh_2" type="mesh" mesh="part_066_surface_shell_116" pos="-0.01067 0.080684282 0.023100469" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+            <body name="little_J4" pos="0.00041 -0.0287 0">
+              <joint name="little_J4_joint" type="hinge" pos="0 0 0" axis="0 0 1" range="-0.628 2" limited="true" actuatorfrcrange="-10 10" actuatorfrclimited="true" armature="0.00006" damping="0.002" />
+              <inertial pos="-0.00038083515 -0.019538732 -0.0098589438" mass="0.0038349685" quat="0.99227288 0.11137695 -0.034649224 -0.042298104" diaginertia="3.5887505e-07 1.2174526e-07 3.1863803e-07" />
+              <geom name="little_J4_mesh_1" type="mesh" mesh="part_072_surface_shell_124" pos="-0.01108 0.10938428 0.023100469" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+              <geom name="little_J4_mesh_2" type="mesh" mesh="part_077_4_3_hand_urdf" pos="-0.01108 0.10938428 0.023100469" euler="-1.5707963 0 -1.5707963" group="1" contype="0" conaffinity="0" />
+              <site name="little_tip" pos="-0.00215873029178 -0.0343036231372 -0.0105941367278" size="0.002" rgba="0.25 0.7 1 1" />
+              <geom name="little_contact_4" type="capsule" fromto="0 0 0 -0.00215873029178 -0.0343036231372 -0.0105941367278" size="0.0075" mass="0" contype="16" conaffinity="15" group="3" rgba="0 0 0 0" solref="0.006 1" friction="0.65 0.01 0.001" />
+            </body>
+            <geom name="little_contact_3" type="capsule" fromto="0 0 0 0.00041 -0.0287 0" size="0.0075" mass="0" contype="16" conaffinity="15" group="3" rgba="0 0 0 0" solref="0.006 1" friction="0.65 0.01 0.001" />
+          </body>
+          <geom name="little_contact_2" type="capsule" fromto="0 0 0 0.0105 0.0248 -0.00973" size="0.0075" mass="0" contype="16" conaffinity="15" group="3" rgba="0 0 0 0" solref="0.006 1" friction="0.65 0.01 0.001" />
+        </body>
+      </body>
+    </body>
+    <light pos="-0.1 0.4 0.2" dir="0.2 -1 -0.4" />
+  </worldbody>
+  <keyframe>
+    <key name="home" qpos="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0" />
+  </keyframe>
+  <visual>
+    <global azimuth="270" elevation="-10" />
+  </visual>
+  <statistic center="-0.04 0 0.055" extent="0.22" />
+  <actuator>
+    <position name="thumb_J1_joint" joint="thumb_J1_joint" kp="0.35" kv="0.012" ctrlrange="-0.875 2.28" forcerange="-0.5 0.5" />
+    <position name="thumb_J2_joint" joint="thumb_J2_joint" kp="0.35" kv="0.012" ctrlrange="-0.175 1.75" forcerange="-0.5 0.5" />
+    <position name="thumb_J3_joint" joint="thumb_J3_joint" kp="0.35" kv="0.012" ctrlrange="-0.175 1.75" forcerange="-0.5 0.5" />
+    <position name="thumb_J4_joint" joint="thumb_J4_joint" kp="0.35" kv="0.012" ctrlrange="-0.628 1.75" forcerange="-0.5 0.5" />
+    <position name="index_J1_joint" joint="index_J1_joint" kp="0.35" kv="0.012" ctrlrange="-0.175 1.75" forcerange="-0.5 0.5" />
+    <position name="index_J2_joint" joint="index_J2_joint" kp="0.35" kv="0.012" ctrlrange="-0.471 0.471" forcerange="-0.5 0.5" />
+    <position name="index_J3_joint" joint="index_J3_joint" kp="0.35" kv="0.012" ctrlrange="-0.175 2" forcerange="-0.5 0.5" />
+    <position name="index_J4_joint" joint="index_J4_joint" kp="0.35" kv="0.012" ctrlrange="-0.628 2" forcerange="-0.5 0.5" />
+    <position name="middle_J1_joint" joint="middle_J1_joint" kp="0.35" kv="0.012" ctrlrange="-0.175 1.75" forcerange="-0.5 0.5" />
+    <position name="middle_J2_joint" joint="middle_J2_joint" kp="0.35" kv="0.012" ctrlrange="-0.471 0.471" forcerange="-0.5 0.5" />
+    <position name="middle_J3_joint" joint="middle_J3_joint" kp="0.35" kv="0.012" ctrlrange="-0.175 2" forcerange="-0.5 0.5" />
+    <position name="middle_J4_joint" joint="middle_J4_joint" kp="0.35" kv="0.012" ctrlrange="-0.628 2" forcerange="-0.5 0.5" />
+    <position name="ring_J1_joint" joint="ring_J1_joint" kp="0.35" kv="0.012" ctrlrange="-0.175 1.75" forcerange="-0.5 0.5" />
+    <position name="ring_J2_joint" joint="ring_J2_joint" kp="0.35" kv="0.012" ctrlrange="-0.471 0.471" forcerange="-0.5 0.5" />
+    <position name="ring_J3_joint" joint="ring_J3_joint" kp="0.35" kv="0.012" ctrlrange="-0.175 2" forcerange="-0.5 0.5" />
+    <position name="ring_J4_joint" joint="ring_J4_joint" kp="0.35" kv="0.012" ctrlrange="-0.628 1.75" forcerange="-0.5 0.5" />
+    <position name="little_J1_joint" joint="little_J1_joint" kp="0.35" kv="0.012" ctrlrange="-0.175 1.75" forcerange="-0.5 0.5" />
+    <position name="little_J2_joint" joint="little_J2_joint" kp="0.35" kv="0.012" ctrlrange="-0.471 0.471" forcerange="-0.5 0.5" />
+    <position name="little_J3_joint" joint="little_J3_joint" kp="0.35" kv="0.012" ctrlrange="-0.175 2" forcerange="-0.5 0.5" />
+    <position name="little_J4_joint" joint="little_J4_joint" kp="0.35" kv="0.012" ctrlrange="-0.628 2" forcerange="-0.5 0.5" />
+  </actuator>
+</mujoco>
