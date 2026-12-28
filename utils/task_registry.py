@@ -23,8 +23,9 @@ def discover_tasks() -> list[str]:
     modules = registration_modules()
     for module in modules:
         importlib.import_module(module)
-    if not modules:
+    try:
+        from mjlab.tasks.registry import list_tasks
+    except ModuleNotFoundError:
+        # Mac 无 mjlab（注册模块自身为平台守卫空操作），无任务可列出
         return []
-    from mjlab.tasks.registry import list_tasks
-
     return sorted(task for task in list_tasks() if task.startswith(TASK_PREFIX))
