@@ -14,7 +14,7 @@
 资产的 20 个位置执行器（kp=0.35, kv=0.012, ±0.5 N·m）原样保留以便本地预览；
 接入 mjlab 时由 `IdealPdActuatorCfg` 重定义（GUIDE 5.3），届时在加载方删除。
 
-用法（另见 scripts/preview_cube_yaw.py）：
+用法（另见 scripts/preview.py）：
     from robots.b2_v4.spec import build_spec, compile_scene
     spec = build_spec()
     model, data = compile_scene(spec)

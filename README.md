@@ -67,9 +67,10 @@ bash tests/verify.sh
 Mac 原生 MuJoCo 即可预览 B2_v4 + 立方体场景，无需 mjlab 和 GPU。场景由 `src/robots/b2_v4/spec.py` 程序化派生（手腕摆位、双掌部碰撞盒、`palm_frame` 坐标系、碰撞掩码、25 mm/35 g 立方体），原始资产保持只读：
 
 ```bash
-uv run scripts/preview_cube_yaw.py                  # 打开交互查看器（默认 pregrasp 占位姿态，先沉降 1.5 s）
-uv run scripts/preview_cube_yaw.py --pose home      # 五指伸直的关键帧
-uv run scripts/preview_cube_yaw.py --no-view --dump # 无窗口编译检查，并把派生 MJCF 导出到 outputs/
+uv run scripts/preview.py                  # 打开交互查看器（默认 pregrasp 占位姿态，先沉降 1.5 s）
+uv run scripts/preview.py --pose home      # 五指伸直的关键帧
+uv run scripts/preview.py --no-view --dump # 无窗口编译检查，并把派生 MJCF 导出到 outputs/
+uv run scripts/preview.py --checkpoint-file ckpts/model.pt  # 回放训练结果（Linux/CUDA，等同 scripts/play.py）
 ```
 
 命令示例与参数解释见脚本头部注释；查看器内可切换渲染分组，掌部碰撞盒显示为半透明蓝。`--dump` 生成的 `outputs/preview_cube_yaw.xml` 使用绝对网格路径，可单独复核：
