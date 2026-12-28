@@ -43,6 +43,7 @@ CAPSULE_CONAFFINITY_EXTRA = 32 | 64  # 指胶囊在资产掩码上补物体与�
 
 # GUIDE 5.6：物理与场景参数
 FRICTION = (0.65, 0.01, 0.001)  # 滑动 / 扭转 / 滚动
+SOLREF = (0.006, 1.0)  # GUIDE 5.6 接触参数（资产胶囊已带，掌盒/cube 需显式设置）
 CUBE_HALF_SIZE = 0.025  # m，半边长 25 mm
 CUBE_MASS = 0.035  # kg，35 g
 CUBE_START = (0.0, 0.0, 0.26)  # 掌面上方约 1 cm，预览用自由落体落掌
@@ -83,6 +84,10 @@ def build_spec(
 ) -> mujoco.MjSpec:
     """读入 teleop.xml 并派生出 Cube Yaw 预览场景，返回未编译的 MjSpec。"""
     spec = mujoco.MjSpec.from_file(str(MODEL_DIR / MODEL_XML))
+    spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC  # GUIDE 5.6 椭圆锥（XML 未显式设置）
+    # 椭圆锥下 impratio=1 摩擦偏软，抓握会缓慢蠕滑、接触力衰减；10 与训练目标
+    # 配置（GUIDE 3.3）一致，实测立方体稳定在掌部系 y≈+3mm（历史基准 2.9mm）。
+    spec.option.impratio = 10.0
 
     # 手腕摆位（GUIDE 5.5）
     base = _body(spec, "base_link")
@@ -102,6 +107,7 @@ def build_spec(
             conaffinity=MASK_PALM_CONAFFINITY,
             friction=list(FRICTION),
             condim=3,
+            solref=list(SOLREF),
         )
     palm.add_site(
         name="palm_frame",
@@ -152,6 +158,7 @@ def build_spec(
         conaffinity=MASK_OBJECT_CONAFFINITY,
         friction=list(FRICTION),
         condim=3,
+        solref=list(SOLREF),
     )
 
     _add_keyframes(spec, cube_start)
