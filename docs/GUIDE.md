@@ -343,12 +343,16 @@ GripRecover/
 4. `uv run python scripts/list_envs.py`，再跑 `verify.sh`。
 5. 确认 `torch.cuda.is_available()`、`mujoco_warp` 能建数据、Warp 内核缓存目录指向项目内。
 
-Git 远程仓库为 `git@github.com:Henry-Sky/GripRecover.git`。经授权后，可将工作目录中的代码同步到 Pod；上传前排除凭据、缓存、虚拟环境和无关产物：
+Git 远程仓库为 `git@github.com:Henry-Sky/GripRecover.git`。项目代码、配置和文档只在本地 Mac 修改、验证、提交和推送；Pod 只拉取已推送代码并运行，不在 Pod 编辑项目文件、提交或推送。环境差异先在本地维护并同步，运行产物按既定目录生成。模型资产不在 Git 中，按用户授权单独传输。
+
+Pod 同步命令：
 
 ```bash
-tar -czf - <文件> | kubectl --context 'icce-大模型-internal' -n world-model \
-  exec -i henry-workstation-tmp-worker-0 -c pytorch -- tar -xzf - -C /workspace/GripRecover
+cd /workspace/GripRecover
+git pull --ff-only origin main
 ```
+
+拉取遇到本地改动或冲突时停止，回到 Mac 处理；不在 Pod 临时修补或覆盖项目文件。代码不再通过打包、文件复制或补丁同步。
 
 两端比较源文件的 SHA-256，一致后再启动。长任务用 `nohup setsid` 脱离会话运行，写心跳文件，由守护进程在 300 秒无进度或内存超限时终止。训练结束后把评估结果和要保留的检查点拷回 Mac。
 
