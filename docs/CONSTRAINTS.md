@@ -57,7 +57,7 @@ GripRecover/
 
 ## 3. 运行环境
 
-Mac 负责开发、单环境调试、预览和策略回放；Pod 负责并行仿真和训练。
+Mac 负责开发、单环境调试、预览和策略回放；Pod 负责并行仿真和训练。项目同时具备训练与预览两个入口，按端分工调用：**Mac 端调用预览**（`scripts/preview.py`：场景预览与 checkpoint 策略回放，原生 MuJoCo，缺 torch 时自动 `uv run --with torch` 自举），**Pod 端调用训练**（`scripts/train.py` + `scripts/pod/watchdog.sh` 看护与 `scripts/pod/memmon.sh` 内存监控）；两端代码经 git 远程仓库同步，不在 Pod 上手工散改源文件。
 
 - Mac 是 Apple Silicon，没有 NVIDIA GPU。mjlab 和 MuJoCo Warp 只能在 Pod 里跑。Mac 上只做原生 MuJoCo 的模型检查和纯函数单元测试。
 - 全局工具（Homebrew、git、uv、Python）由用户手动安装，不自动修改全局环境或 shell 配置。
