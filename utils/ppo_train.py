@@ -295,7 +295,21 @@ def run_train(task_id: str, cfg: TrainConfig, log_dir: Path) -> None:
         dump_yaml(log_dir / "params" / "agent.yaml", agent_cfg)
         write_run_plant(log_dir, cfg.env)
 
-    runner.learn(num_learning_iterations=cfg.agent.max_iterations, init_at_random_ep_len=True)
+    # ``max_iterations`` is the total iteration cap for the run (GUIDE 3.7: 最多
+    # 5000 次). rsl_rl treats num_learning_iterations as additional iterations
+    # beyond the resume point, so pass the remaining count explicitly.
+    completed = runner.current_learning_iteration
+    remaining = cfg.agent.max_iterations - completed
+    if remaining <= 0:
+        raise ValueError(
+            f"max_iterations ({cfg.agent.max_iterations}) already reached "
+            f"(completed {completed}); raise --agent.max-iterations to continue"
+        )
+    print(
+        f"[INFO] Learning plan: iterations {completed}..{completed + remaining}"
+        f" (remaining {remaining})"
+    )
+    runner.learn(num_learning_iterations=remaining, init_at_random_ep_len=True)
 
     env.close()
 
