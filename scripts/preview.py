@@ -93,8 +93,9 @@ def _ensure_torch() -> None:
     if os.environ.get("_PREVIEW_TORCH_BOOTSTRAP") == "1":
         raise SystemExit("torch 自举失败：请在项目根目录用 uv 运行本脚本")
     env = {**os.environ, "_PREVIEW_TORCH_BOOTSTRAP": "1"}
-    os.execvpe("uv", ["uv", "run", "--with", "torch", "python", str(Path(__file__).resolve()),
-                     "--checkpoint-file", os.environ["_PREVIEW_CKPT"]], env)
+    exe = "mjpython" if sys.platform == "darwin" else "python"  # macOS launch_passive 须 mjpython
+    os.execvpe("uv", ["uv", "run", "--with", "torch", exe, str(Path(__file__).resolve()),
+                      "--checkpoint-file", os.environ["_PREVIEW_CKPT"]], env)
 
 
 def _play_mac_native(checkpoint: str) -> int:
@@ -103,6 +104,14 @@ def _play_mac_native(checkpoint: str) -> int:
     简化项：训练时的观察噪声 ±0.01 与 0–1 步延迟不复现（干净观察，幅度远小于信号）。
     """
     os.environ["_PREVIEW_CKPT"] = checkpoint
+    if sys.platform == "darwin" and Path(sys.executable).name != "mjpython" and not os.environ.get("_PREVIEW_MP"):
+        import shutil
+
+        mjpython = shutil.which("mjpython") or str(Path(sys.executable).parent / "mjpython")
+        if Path(mjpython).exists():
+            env = {**os.environ, "_PREVIEW_MP": "1", "_PREVIEW_CKPT": checkpoint}
+            os.execve(mjpython, [mjpython, str(Path(__file__).resolve()),
+                                 "--checkpoint-file", checkpoint], env)
     _ensure_torch()
     import torch
 
