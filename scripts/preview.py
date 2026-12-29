@@ -58,6 +58,8 @@ def parse_args() -> argparse.Namespace:
         description=__doc__.splitlines()[0],
         epilog=f"不给 --checkpoint-file 时为场景预览；给出时 Mac 原生回放、Linux mjlab 回放，默认任务 {DEFAULT_TASK}。",
     )
+    parser.add_argument("--grasp-cache", "--grasp-config", dest="grasp_cache", type=Path, default=None,
+                        help="本地抓取初值 JSON/npz；不加载策略，直接预览")
     parser.add_argument("--checkpoint-file", type=str, default=None,
                         help=f"PPO 检查点路径；给出即回放 {DEFAULT_TASK} 训练结果（Mac / Linux）")
     parser.add_argument("--pose", choices=("home", "pregrasp"), default="pregrasp",
@@ -126,47 +128,83 @@ def _play_mac_native(checkpoint: str) -> int:
     def actor(obs: np.ndarray) -> np.ndarray:
         return elu_actor_mean(obs, w, b, norm_mean, norm_std)
 
-    # 原生场景 + 抓取缓存首条目作为起始状态（策略分布内）
-    spec = build_spec()
-    model, data = compile_scene(spec)
-    cache = np.load(REPO_ROOT / "data/grasp/b2v4_grasp.npz")
-    joint_pos, joint_vel = cache["joint_pos"][0], cache["joint_vel"][0]
-    cube_rel = cache["cube_pose_rel"][0]  # (7,) palm 系 pos+quat(wxyz)
-    mujoco.mj_resetDataKeyframe(model, data, 0)
-    data.qpos[:20] = joint_pos
-    data.qvel[:20] = joint_vel
-    data.qpos[-7:-4] = cube_rel[:3] + [0.0, 0.0, 0.2]  # palm_frame 原点世界 (0,0,0.2)
-    data.qpos[-4:] = cube_rel[3:7]
-    mujoco.mj_forward(model, data)
+    return view_native_grasp(REPO_ROOT / "data/grasp/b2v4_grasp.npz", actor)
 
-    lo, hi = model.jnt_range[:20, 0], model.jnt_range[:20, 1]
-    target = np.clip(cache["cmd_targets"][0], lo, hi)  # 命令契约：从缓存命令起步
-    DELTA = 1.0 / 24.0
-    jp_hist = np.tile(joint_pos, (10, 1))
-    cmd_hist = np.tile(target, (10, 1))
 
+def view_native_grasp(cache_path, actor, *, no_view=False, settle_steps=1500):
+    from queue import SimpleQueue
+    import time
+    from utils.native_playback import NativePlayback
     from mujoco import viewer
 
-    with viewer.launch_passive(model, data) as v:
-        print("Mac 原生策略回放：Ctrl+C 或关窗退出；拖拽/双击可施加外力")
-        step = 0
+    spec = build_spec()
+    if Path(cache_path).suffix == ".json":
+        import json
+        initial = json.loads(Path(cache_path).read_text())["preview_state"]
+        cache = {key: np.asarray(value) for key, value in initial.items()}
+    else:
+        with np.load(cache_path) as source:
+            cache = {key: source[key].copy() for key in source.files}
+    if "physics_timestep" in cache:
+        spec.option.timestep = float(cache["physics_timestep"][0])
+    model, data = compile_scene(spec)
+    replay = NativePlayback(model, data, cache, actor)
+    if no_view:
+        for _ in range(max(0, round(settle_steps / replay.substeps))):
+            replay.step()
+        print(f"候选抓取：t={data.time:.3f}s，物块世界位置={data.qpos[replay.cube_qadr:replay.cube_qadr+3].round(5)}")
+        for name, force in cube_contacts(model, data):
+            print(f"  {name}: {force:.4f} N")
+        print("失败判定:", replay.failure_reason())
+        return 0
+    events = SimpleQueue()
+    paused, frozen, speed, single_step = False, False, 1.0, False
+    help_text = "R 复位 | 空格 暂停策略/恢复策略（暂停后 Control 滑条接管）| N 手动单步并冻结 | [ / ] 调速 | H 帮助"
+    print(help_text)
+    print(f"物理步长 {model.opt.timestep:g}s，{replay.substeps} 子步/控制，控制周期 {replay.control_period:g}s")
+    with viewer.launch_passive(model, data, key_callback=events.put) as v:
+        deadline = time.monotonic()
         while v.is_running():
-            obs = np.concatenate([jp_hist.reshape(-1), cmd_hist.reshape(-1)])
-            a = np.clip(actor(obs), -1.0, 1.0)
-            prev_target = target.copy()
-            target = np.clip(target + a * DELTA, lo, hi)
-            for i in range(50):  # 20 Hz 控制，1 ms 子步线性插值（契约同训练）
-                data.ctrl[:20] = prev_target + (target - prev_target) * (i + 1) / 50
-                mujoco.mj_step(model, data)
-            jp_hist[:-1], jp_hist[-1] = jp_hist[1:].copy(), data.qpos[:20].copy()
-            cmd_hist[:-1], cmd_hist[-1] = cmd_hist[1:].copy(), target.copy()
+            while not events.empty():
+                key = events.get()
+                if key in (ord("R"), ord("r")):
+                    with v.lock():
+                        replay.reset()
+                    single_step = False
+                    frozen = False
+                    deadline = time.monotonic()
+                    print("已恢复缓存抓取、命令与观察历史；" + ("手动控制" if paused else "策略控制"))
+                elif key == 32:
+                    if paused:
+                        with v.lock():
+                            replay.adopt_manual_target()
+                    paused = not paused
+                    frozen = False
+                    deadline = time.monotonic()
+                    print("策略已暂停：Control 滑条接管，物理继续运行" if paused else "策略已恢复：从当前手动目标继续")
+                elif key in (ord("N"), ord("n")):
+                    paused, frozen, single_step = True, True, True
+                elif key in (ord("["), ord("]")):
+                    speed = min(4.0, max(0.125, speed * (2 if key == ord("]") else 0.5)))
+                    deadline = time.monotonic()
+                    print(f"回放速度 {speed:g}x")
+                elif key in (ord("H"), ord("h")):
+                    print(help_text)
+            if not frozen or single_step:
+                with v.lock():
+                    replay.step(policy_enabled=not paused)
+                single_step = False
+                reason = replay.failure_reason()
+                if reason:
+                    paused = True
+                    frozen = True
+                    print(f"{reason}，已暂停；R 复位，空格继续")
+                deadline += replay.control_period / speed
+            else:
+                deadline = time.monotonic() + 0.02
             v.sync()
-            step += 1
-            if step % 100 == 0:
-                print(f"t={step * 0.05:5.1f}s cube z={data.qpos[-5]:.3f} 目标均值={target.mean():+.3f}")
-            if not np.isfinite(data.qpos).all():
-                print("状态发散，停止")
-                break
+            time.sleep(max(0.0, deadline - time.monotonic()))
+
     return 0
 
 
@@ -227,6 +265,20 @@ def preview_scene(args: argparse.Namespace) -> int:
 
 def main() -> int:
     args = parse_args()
+    if sys.platform == "darwin" and not args.no_view and not os.environ.get("_PREVIEW_MP"):
+        import shutil
+
+        executable = shutil.which("mjpython") or str(Path(sys.executable).parent / "mjpython")
+        if not Path(executable).is_file():
+            raise SystemExit("macOS 查看器需要 mjpython，请执行 uv sync 后重试")
+        os.execve(executable,
+                  [executable, str(Path(__file__).resolve()), *sys.argv[1:]],
+                  {**os.environ, "_PREVIEW_MP": "1"})
+    if args.grasp_cache is not None:
+        if args.checkpoint_file:
+            raise SystemExit("候选抓取预览与权重回放分别运行，请只指定一种模式")
+        return view_native_grasp(args.grasp_cache, lambda obs: np.zeros(20),
+                                 no_view=args.no_view, settle_steps=args.settle)
     if args.checkpoint_file:
         return play_checkpoint(args.checkpoint_file)
     return preview_scene(args)

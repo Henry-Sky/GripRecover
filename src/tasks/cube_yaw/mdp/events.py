@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+from contextlib import nullcontext
+import json
 
 from typing import TYPE_CHECKING
 
@@ -45,7 +47,12 @@ def _load_grasp_cache(
     if not Path(cache_path).is_file():
         raise FileNotFoundError(f"Grasp cache is required: {cache_path}")
 
-    with np.load(cache_path, allow_pickle=False) as data:
+    if Path(cache_path).suffix == ".json":
+        initial = json.loads(Path(cache_path).read_text())["preview_state"]
+        source = nullcontext({key: np.asarray(value) for key, value in initial.items()})
+    else:
+        source = np.load(cache_path, allow_pickle=False)
+    with source as data:
         size_key = next(
             (
                 k

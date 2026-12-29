@@ -218,3 +218,9 @@ Pod 同步等待上传授权，Linux 依赖安装与导入尚未验证；本地�
 **Pod 网络与环境。** 官方 PyPI、download.pytorch.org、pypi.nvidia.com、tuna 均不稳或不通；aliyun pypi + aliyun pytorch-wheels/cu128 全通（含 torch-2.11.0+cu128 cp312）。mjlab 是 git 依赖无法走镜像：用 Mac uv 缓存的锁定提交打 bundle 传到 Pod 本地仓库，pyproject 源指向本地（rev 不变，差异留档 /workspace/pyproject.orig.toml）。headless 容器要 apt 装 libegl1、libgl1、libosmesa6，否则 mujoco.Renderer 不可用。uv 进程中断会留下损坏的 wheel 缓存（mujoco、torch 均遇到过），import 报缺 .so 或 zip 损坏时先 `uv cache clean <pkg>` 重装。
 
 **Mac 回放的隐藏层激活必须与训练一致。** Cube Yaw 的 Actor 配置为 ELU（alpha=1），原生回放曾用 ReLU，负激活被截成零，会改变策略输出。现已将 NumPy 前向改为 ELU，保留原观察归一化与线性输出层，并增加负激活、大正值及与 PyTorch ELU 前向的一致性测试。两端在 main 上同步，Pod 的 pyproject.toml、uv.lock 保留本地依赖源差异；同步不重新安装依赖或重启训练。
+
+**原生回放必须按实际步长计算控制子步数。** B2_v4 原生场景实测物理步长为 2 ms，旧预览固定执行 50 子步，却标注为 50 ms 控制周期，实际为 100 ms；且未按墙钟限速，掉落后也继续运行。现改为按实际步长计算 50 ms 的控制周期（当前 25 子步），加入限速、暂停、单步和全状态复位。缓存首条初始化实测物块世界高度约 0.243 m、有 6 个接触点；这只能说明初态合法，不能证明当前策略已通过持续旋转验收。
+
+**暂停策略与暂停物理需要区分。** 手动接管时停止 Actor 推理，继续按 Control 滑条目标执行物理步；否则仅冻结物理无法观察手指响应。恢复策略前接纳当前手动命令，避免跳回旧目标。N 单步另外冻结物理；R 全状态复位后保留当前策略/手动模式。
+
+**四指方案扩维后，必须区分关节参与训练、发生接触和产生有效贡献。** 对 model_775.pt 的检查未发现 little J1 输入/输出屏蔽；其输出行 256 项 Adam 一阶、二阶动量非零（优化器 15520 步）。mjlab/CUDA play 配置、确定性 Actor、种子 73117，4 环境各 30 秒、20 Hz 采样、接触阈值 0.01 N：小指接触帧占比 5.54%，峰值法向力 2.302 N；little J1 负动作占 85.25%，下限命令占 69.33%。期间各环境重置 7/1/4/4 次，不是连续旋转验收。Mac 原生 12 个缓存条目的配对诊断未观察到小指接触，不能据此推断 GPU 零接触。固定小指命令还会改变网络观察，不能直接当作物理贡献消融。抓取起点与整体奖励并未要求第五指充分参与；完整诊断和原始数据在 outputs/little_finger_audit.md 及相邻 JSON 文件。

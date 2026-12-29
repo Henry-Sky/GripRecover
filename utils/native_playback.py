@@ -1,0 +1,100 @@
+"""Resettable native MuJoCo playback state; independent of the viewer and torch."""
+
+from __future__ import annotations
+
+import mujoco
+import numpy as np
+
+from robots.b2_v4.spec import FINGERS
+
+
+class NativePlayback:
+    def __init__(
+        self,
+        model,
+        data,
+        cache,
+        actor,
+        *,
+        control_period=0.05,
+        minimum_height=0.14,
+        max_position_error=0.08,
+    ):
+        self.model, self.data, self.cache, self.actor = model, data, cache, actor
+        self.control_period = control_period
+        self.minimum_height = minimum_height
+        self.max_position_error = max_position_error
+        self.substeps = round(control_period / model.opt.timestep)
+        if self.substeps < 1 or not np.isclose(self.substeps * model.opt.timestep, control_period):
+            raise ValueError("Control period must be an integer number of physics steps")
+        names = [f"{finger}_J{joint}_joint" for finger in FINGERS for joint in range(1, 5)]
+        self.joints = np.array([model.joint(name).id for name in names])
+        self.qadr = model.jnt_qposadr[self.joints]
+        self.vadr = model.jnt_dofadr[self.joints]
+        self.actuators = np.array([model.actuator(name).id for name in names])
+        self.cube_joint = model.joint("cube_free").id
+        self.cube_qadr = int(model.jnt_qposadr[self.cube_joint])
+        self.cube_vadr = int(model.jnt_dofadr[self.cube_joint])
+        self.palm_site = model.site("palm_frame").id
+        self.lower, self.upper = model.jnt_range[self.joints].T
+        self.reset()
+
+    def reset(self):
+        m, d = self.model, self.data
+        mujoco.mj_resetData(m, d)
+        d.qpos[self.qadr] = self.cache["joint_pos"][0]
+        d.qvel[self.vadr] = self.cache["joint_vel"][0]
+        self.target = np.clip(self.cache["cmd_targets"][0].copy(), self.lower, self.upper)
+        d.ctrl[self.actuators] = self.target
+        mujoco.mj_forward(m, d)
+        pose = self.cache["cube_pose_rel"][0]
+        rotation = d.site_xmat[self.palm_site].reshape(3, 3)
+        d.qpos[self.cube_qadr : self.cube_qadr + 3] = (
+            d.site_xpos[self.palm_site] + rotation @ pose[:3]
+        )
+        palm_quat = np.empty(4)
+        mujoco.mju_mat2Quat(palm_quat, rotation.ravel())
+        mujoco.mju_mulQuat(d.qpos[self.cube_qadr + 3 : self.cube_qadr + 7], palm_quat, pose[3:])
+        for key, offset in [("cube_lin_vel", 0), ("cube_ang_vel", 3)]:
+            if key in self.cache:
+                d.qvel[self.cube_vadr + offset : self.cube_vadr + offset + 3] = self.cache[key][0]
+        mujoco.mj_forward(m, d)
+        self.reference_position = d.qpos[self.cube_qadr : self.cube_qadr + 3].copy()
+        self.joint_history = np.tile(d.qpos[self.qadr], (10, 1))
+        self.command_history = np.tile(self.target, (10, 1))
+        self.steps = 0
+
+    def adopt_manual_target(self):
+        self.target = np.clip(self.data.ctrl[self.actuators].copy(), self.lower, self.upper)
+        self.data.ctrl[self.actuators] = self.target
+        self.command_history[-1] = self.target
+        self.joint_history[-1] = self.data.qpos[self.qadr]
+
+    def step(self, *, policy_enabled=True):
+        previous = self.target.copy()
+        if policy_enabled:
+            obs = np.concatenate([self.joint_history.ravel(), self.command_history.ravel()])
+            action = np.clip(self.actor(obs), -1, 1)
+            self.target = np.clip(previous + action / 24, self.lower, self.upper)
+        else:
+            self.adopt_manual_target()
+        for index in range(self.substeps):
+            self.data.ctrl[self.actuators] = (
+                previous + (self.target - previous) * (index + 1) / self.substeps
+            )
+            mujoco.mj_step(self.model, self.data)
+        self.joint_history[:-1] = self.joint_history[1:].copy()
+        self.joint_history[-1] = self.data.qpos[self.qadr]
+        self.command_history[:-1] = self.command_history[1:].copy()
+        self.command_history[-1] = self.target
+        self.steps += 1
+
+    def failure_reason(self):
+        if not np.isfinite(self.data.qpos).all():
+            return "状态异常"
+        position = self.data.qpos[self.cube_qadr : self.cube_qadr + 3]
+        if position[2] < self.minimum_height:
+            return "物块掉落"
+        if np.linalg.norm(position - self.reference_position) > self.max_position_error:
+            return "物块位置越界"
+        return None

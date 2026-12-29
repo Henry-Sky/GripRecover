@@ -83,6 +83,8 @@ uv run python -m mujoco.viewer --mjcf=outputs/preview_cube_yaw.xml
 
 P1 的真实 GPU 冒烟使用 `bash tests/verify.sh --gpu`，执行 256 环境、2 次迭代。当前 P0 检查不等同于该冒烟，也不代表物理验证完成。P0 实际命令、结果和剩余条件见[指导第 8.1 节](docs/GUIDE.md#81-p0-执行记录)。
 
+策略回放按键：`R` 恢复缓存抓取与观察历史，空格暂停/恢复策略（暂停策略后物理继续，可用右侧 Control 滑条手动接管），`N` 在手动模式前进一步并冻结物理，`[` / `]` 减速/加速（0.125–4 倍），`H` 显示帮助。默认按真实时间回放；物块掉落、位置越界或数值异常会暂停，按 `R` 复位。
+
 ## 开发与实验约束
 
 - 代码、配置、文档的修改、提交和推送全部在本地 Mac 执行。Pod 仅通过 `git pull --ff-only origin main` 同步并运行，不在远端修改项目文件或提交、推送；环境适配也先在本地维护后同步。运行缓存、日志和检查点按规定目录生成，模型资产按授权单独传输。
@@ -94,3 +96,9 @@ P1 的真实 GPU 冒烟使用 `bash tests/verify.sh --gpu`，执行 256 环境�
 - 不在项目外新建目录，不制作备份包；不提交凭据、虚拟环境、依赖缓存及大型运行产物。复制代码保留许可证与已有版权声明。
 
 `.gitignore` 屏蔽本地环境、缓存、数据和运行产物；它不负责结果备份，也不能移除已经被 Git 跟踪的敏感文件。
+
+## 五指初值独立实验
+
+本地预览：`uv run scripts/preview.py --grasp-config configs/five_finger_initial.json`。
+
+新任务 `Mjlab-B2v4-Cube-Yaw-FiveFinger` 从同一份 JSON 恢复完整初态，实验目录为 `logs/rsl_rl/b2v4_yaw_five_finger_v1/`，种子 73118，从零训练。该单初态不再独立随机旋转、缩放或平移物块；保留原来的物理参数随机化和 PPO 配方。旧任务和旧缓存不变。Pod 拉取后使用 `bash scripts/pod/train_five_finger.sh <GPU编号>`，设置 128 个 CPU 线程。
