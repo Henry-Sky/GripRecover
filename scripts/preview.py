@@ -1,4 +1,4 @@
-"""Cube Yaw 预览入口：场景预览（Mac 原生 MuJoCo）与策略回放（Linux mjlab）。
+"""Cube Yaw 预览入口：场景预览与策略回放（Mac 原生 MuJoCo / Linux mjlab）。
 
 两种模式：
 
@@ -18,11 +18,11 @@
     uv run scripts/preview.py --pose home                          # 五指伸直的关键帧
     uv run scripts/preview.py --settle 3000                        # 打开前多沉降 3 s，观察立方体稳定接触
     uv run scripts/preview.py --no-view --dump                     # 不开窗口：编译检查 + 导出 XML 供独立复核
-    uv run scripts/preview.py --checkpoint-file ckpts/model.pt     # 回放训练结果（需 Linux/CUDA，等同 scripts/play.py）
+    uv run scripts/preview.py --checkpoint-file ckpts/model.pt     # Mac 原生回放 / Linux mjlab 回放
 
 参数：
-    --checkpoint-file <路径>  PPO 检查点；给出即进入策略回放模式（Linux/CUDA），
-                              其余场景参数被忽略，行为与 scripts/play.py 一致。
+    --checkpoint-file <路径>  PPO 检查点；Mac 使用原生回放，Linux 使用 mjlab 回放；
+                              其余场景参数被忽略。
     --pose {home,pregrasp}    场景模式起始关键帧。均为占位姿态，正式抓取位由 P1 抓取缓存提供。
     --settle N                场景模式：启动查看器前先步进 N 个 1 ms 物理步（默认 1500；0 直接打开）。
     --dump                    场景模式：把派生 MJCF 导出到 outputs/preview_cube_yaw.xml；
@@ -56,10 +56,10 @@ DEFAULT_TASK = "Mjlab-B2v4-Cube-Yaw"
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=__doc__.splitlines()[0],
-        epilog=f"不给 --checkpoint-file 时为场景预览（Mac 可用）；给出时走 mjlab 策略回放（Linux/CUDA），默认任务 {DEFAULT_TASK}。",
+        epilog=f"不给 --checkpoint-file 时为场景预览；给出时 Mac 原生回放、Linux mjlab 回放，默认任务 {DEFAULT_TASK}。",
     )
     parser.add_argument("--checkpoint-file", type=str, default=None,
-                        help=f"PPO 检查点路径；给出即回放 {DEFAULT_TASK} 训练结果（Linux/CUDA）")
+                        help=f"PPO 检查点路径；给出即回放 {DEFAULT_TASK} 训练结果（Mac / Linux）")
     parser.add_argument("--pose", choices=("home", "pregrasp"), default="pregrasp",
                         help="场景模式起始关键帧（均为占位姿态，正式抓取位待 P1 缓存）")
     parser.add_argument("--settle", type=int, default=1500,
@@ -121,12 +121,10 @@ def _play_mac_native(checkpoint: str) -> int:
     w = [sd[f"mlp.{i}.weight"].numpy() for i in (0, 2, 4, 6)]
     b = [sd[f"mlp.{i}.bias"].numpy() for i in (0, 2, 4, 6)]
 
+    from utils.ppo_inference import elu_actor_mean
+
     def actor(obs: np.ndarray) -> np.ndarray:
-        x = (obs[None, :] - norm_mean) / norm_std
-        h = np.maximum(x @ w[0].T + b[0], 0.0)
-        h = np.maximum(h @ w[1].T + b[1], 0.0)
-        h = np.maximum(h @ w[2].T + b[2], 0.0)
-        return (h @ w[3].T + b[3])[0]  # 推理取高斯分布均值（确定性）
+        return elu_actor_mean(obs, w, b, norm_mean, norm_std)
 
     # 原生场景 + 抓取缓存首条目作为起始状态（策略分布内）
     spec = build_spec()

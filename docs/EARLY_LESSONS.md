@@ -216,3 +216,5 @@ Pod 同步等待上传授权，Linux 依赖安装与导入尚未验证；本地�
 **看护完成判定差一。** rsl_rl 日志最后迭代显示 4999/5000（编号差一），用 `iter >= 上限` 判完成会无限空转重启（实测 30 次）。判据应为 `>= 上限−1`，或对照 checkpoint 文件名。
 
 **Pod 网络与环境。** 官方 PyPI、download.pytorch.org、pypi.nvidia.com、tuna 均不稳或不通；aliyun pypi + aliyun pytorch-wheels/cu128 全通（含 torch-2.11.0+cu128 cp312）。mjlab 是 git 依赖无法走镜像：用 Mac uv 缓存的锁定提交打 bundle 传到 Pod 本地仓库，pyproject 源指向本地（rev 不变，差异留档 /workspace/pyproject.orig.toml）。headless 容器要 apt 装 libegl1、libgl1、libosmesa6，否则 mujoco.Renderer 不可用。uv 进程中断会留下损坏的 wheel 缓存（mujoco、torch 均遇到过），import 报缺 .so 或 zip 损坏时先 `uv cache clean <pkg>` 重装。
+
+**Mac 回放的隐藏层激活必须与训练一致。** Cube Yaw 的 Actor 配置为 ELU（alpha=1），原生回放曾用 ReLU，负激活被截成零，会改变策略输出。现已将 NumPy 前向改为 ELU，保留原观察归一化与线性输出层，并增加负激活、大正值及与 PyTorch ELU 前向的一致性测试。两端在 main 上同步，Pod 的 pyproject.toml、uv.lock 保留本地依赖源差异；同步不重新安装依赖或重启训练。
