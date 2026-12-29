@@ -20,15 +20,15 @@ export MUJOCO_GL=egl WARP_CACHE_PATH="$PWD/.cache/warp" TORCH_HOME="$PWD/.cache/
 EXP_DIR=logs/rsl_rl/b2v4_yaw_five_finger_v1
 GPU_IDS=$(seq -s ' ' 0 $((NGPU - 1)))
 
-# 断点续训：解析实验目录下最新 run 的最新检查点；找不到则从零训练。
+# 断点续训：跨所有 run 目录按修改时间取最新检查点（被杀的 run 可能留下没有
+# 存档的新目录，只看"最新目录"会把它当成续训起点）；找不到则从零训练。
 RESUME_ARGS=()
-LATEST_RUN=$(ls -1d "$EXP_DIR"/*/ 2>/dev/null | sort | tail -1 || true)
-LATEST_CKPT=$(ls -1v "$LATEST_RUN"model_*.pt 2>/dev/null | tail -1 || true)
+LATEST_CKPT=$(ls -1t "$EXP_DIR"/*/model_*.pt 2>/dev/null | head -1 || true)
 if [ -n "${LATEST_CKPT:-}" ]; then
   RESUME_ARGS=(--agent.resume True
-    --agent.load-run "$(basename "$LATEST_RUN")"
+    --agent.load-run "$(basename "$(dirname "$LATEST_CKPT")")"
     --agent.load-checkpoint "$(basename "$LATEST_CKPT")")
-  echo "[launcher] 断点续训: $(basename "$LATEST_RUN")/$(basename "$LATEST_CKPT")"
+  echo "[launcher] 断点续训: $LATEST_CKPT"
 else
   RESUME_ARGS=(--agent.resume False)
   echo "[launcher] 未找到检查点，从零训练"
