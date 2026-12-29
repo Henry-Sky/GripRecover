@@ -223,4 +223,12 @@ Pod 同步等待上传授权，Linux 依赖安装与导入尚未验证；本地�
 
 **暂停策略与暂停物理需要区分。** 手动接管时停止 Actor 推理，继续按 Control 滑条目标执行物理步；否则仅冻结物理无法观察手指响应。恢复策略前接纳当前手动命令，避免跳回旧目标。N 单步另外冻结物理；R 全状态复位后保留当前策略/手动模式。
 
+## 10. 多卡分布式启动记录（2026-12-29）
+
+- **环境分摊必须自己除以 WORLD_SIZE。** mjlab 上游多卡靠用户传每卡环境数，本项目入口按总数 4096 均分到 8 rank（每 rank 512）。不分摊的话 8 个 rank 各建 4096 环境，等效批变成 8 倍，配方就变了。冒烟确认 `Distributed: 8 ranks x 512 envs per rank`。
+- **torchrun --standalone 即可，rsl_rl 自行走 NCCL。** rsl_rl 5.4.0 按 WORLD_SIZE/RANK 在 runner 内 init_process_group；mjlab 上游用的 torchrunx 没有引入。种子按 base+local_rank 自动区分（73118–73125）。3 迭代冒烟无 NCCL 错误，checkpoint 只由 rank0 写（writer 为 None 的 rank 不保存）。
+- **多卡吞吐约 2.5–4 倍，不是 8 倍。** 单卡 24.5 秒/迭代；8 卡采集 3.8–11.8 秒/迭代（共享卡争用波动大）、学习 0.6–1.6 秒。每 rank 512 环境喂不满一张已被占用的卡。要再快只能加大总环境数，但那会改配方，不与断点前的单卡段同构。
+- **跨拓扑断点续训可用。** 单卡 model_100（第 99 次迭代后保存）由 8 卡恢复；课程纯指标驱动、无步数计数依赖，不需恢复步数。分布式 checkpoint 优化器张量的 cuda:0 重映射由 `map_location` 处理，rank>0 首步 Adam 不再混合设备。
+- **exec torchrun 后 pgrep 匹配不到脚本名。** 启动脚本 exec 后进程 cmdline 变成 torchrun/python，看护改按 `scripts/train.py` 路径匹配（launcher 与 worker 都含）。
+
 **四指方案扩维后，必须区分关节参与训练、发生接触和产生有效贡献。** 对 model_775.pt 的检查未发现 little J1 输入/输出屏蔽；其输出行 256 项 Adam 一阶、二阶动量非零（优化器 15520 步）。mjlab/CUDA play 配置、确定性 Actor、种子 73117，4 环境各 30 秒、20 Hz 采样、接触阈值 0.01 N：小指接触帧占比 5.54%，峰值法向力 2.302 N；little J1 负动作占 85.25%，下限命令占 69.33%。期间各环境重置 7/1/4/4 次，不是连续旋转验收。Mac 原生 12 个缓存条目的配对诊断未观察到小指接触，不能据此推断 GPU 零接触。固定小指命令还会改变网络观察，不能直接当作物理贡献消融。抓取起点与整体奖励并未要求第五指充分参与；完整诊断和原始数据在 outputs/little_finger_audit.md 及相邻 JSON 文件。
