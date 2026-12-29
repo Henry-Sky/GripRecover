@@ -8,9 +8,10 @@
    立方体、home/pregrasp 关键帧），编译沉降后启动 MuJoCo 交互查看器。
    Mac 即可运行，不需要 mjlab/GPU。
 
-2. 策略回放（--checkpoint-file 给出 ckpt 路径）：加载 PPO 检查点，回放
-   Cube Yaw 任务训练结果。走项目的 mjlab 回放管线（utils.ppo_play），
-   需要 Linux/CUDA（Pod），Mac 上会直接提示并退出。
+2. 策略回放（--checkpoint-file 给出 ckpt 路径）：加载 PPO 检查点回放
+   Cube Yaw 训练结果。Mac：原生 MuJoCo + 临时 torch 复刻训练观察/动作
+   契约（缓存抓取状态起步，可拖拽施力；torch 缺失时自动 uv run --with
+   torch 自举）；Linux：走 mjlab 回放管线（utils.ppo_play）。
 
 命令示例：
     uv run scripts/preview.py                                      # 场景预览（默认 pregrasp 占位姿态，沉降 1.5 s）
@@ -35,6 +36,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -69,17 +71,95 @@ def parse_args() -> argparse.Namespace:
 
 
 def play_checkpoint(checkpoint: str) -> int:
-    """策略回放模式：复用项目 mjlab 回放管线（utils.ppo_play）。"""
+    """策略回放模式。Mac：原生 MuJoCo + 临时 torch 复刻训练契约；Linux：mjlab 管线。"""
     if sys.platform != "linux":
-        print("策略回放需要 mjlab/torch（仅 Linux/CUDA 安装）。当前平台只能做场景预览。", file=sys.stderr)
-        print(f"请在 Linux Pod 上运行：uv run scripts/preview.py --checkpoint-file {checkpoint}", file=sys.stderr)
-        print(f"或使用回放入口：uv run scripts/play.py {DEFAULT_TASK} --checkpoint-file {checkpoint}", file=sys.stderr)
-        return 2
+        return _play_mac_native(checkpoint)
     # 交给 utils.runtime 的标准入口（mjlab 栈按需加载，tyro 解析剩余参数）
     sys.argv = [str(Path(__file__).resolve()), DEFAULT_TASK, "--checkpoint-file", checkpoint]
     from utils.runtime import run_entry
 
     run_entry("playback", "utils.ppo_play")
+    return 0
+
+
+def _ensure_torch() -> None:
+    """torch 缺失时以 `uv run --with torch` 重启自身（临时环境，不改项目依赖）。"""
+    try:
+        import torch  # noqa: F401
+
+        return
+    except ImportError:
+        pass
+    if os.environ.get("_PREVIEW_TORCH_BOOTSTRAP") == "1":
+        raise SystemExit("torch 自举失败：请在项目根目录用 uv 运行本脚本")
+    env = {**os.environ, "_PREVIEW_TORCH_BOOTSTRAP": "1"}
+    os.execvpe("uv", ["uv", "run", "--with", "torch", "python", str(Path(__file__).resolve()),
+                     "--checkpoint-file", os.environ["_PREVIEW_CKPT"]], env)
+
+
+def _play_mac_native(checkpoint: str) -> int:
+    """Mac 原生回放：复刻训练观察（关节角+命令 10 帧历史）与动作契约（±1/24 累计增量）。
+
+    简化项：训练时的观察噪声 ±0.01 与 0–1 步延迟不复现（干净观察，幅度远小于信号）。
+    """
+    os.environ["_PREVIEW_CKPT"] = checkpoint
+    _ensure_torch()
+    import torch
+
+    ck = torch.load(checkpoint, map_location="cpu", weights_only=False)
+    sd = ck["actor_state_dict"]
+    norm_mean, norm_std = sd["obs_normalizer._mean"].numpy(), sd["obs_normalizer._std"].numpy()
+    w = [sd[f"mlp.{i}.weight"].numpy() for i in (0, 2, 4, 6)]
+    b = [sd[f"mlp.{i}.bias"].numpy() for i in (0, 2, 4, 6)]
+
+    def actor(obs: np.ndarray) -> np.ndarray:
+        x = (obs[None, :] - norm_mean) / norm_std
+        h = np.maximum(x @ w[0].T + b[0], 0.0)
+        h = np.maximum(h @ w[1].T + b[1], 0.0)
+        h = np.maximum(h @ w[2].T + b[2], 0.0)
+        return (h @ w[3].T + b[3])[0]  # 推理取高斯分布均值（确定性）
+
+    # 原生场景 + 抓取缓存首条目作为起始状态（策略分布内）
+    spec = build_spec()
+    model, data = compile_scene(spec)
+    cache = np.load(REPO_ROOT / "data/grasp/b2v4_grasp.npz")
+    joint_pos, joint_vel = cache["joint_pos"][0], cache["joint_vel"][0]
+    cube_rel = cache["cube_pose_rel"][0]  # (7,) palm 系 pos+quat(wxyz)
+    mujoco.mj_resetDataKeyframe(model, data, 0)
+    data.qpos[:20] = joint_pos
+    data.qvel[:20] = joint_vel
+    data.qpos[-7:-4] = cube_rel[:3] + [0.0, 0.0, 0.2]  # palm_frame 原点世界 (0,0,0.2)
+    data.qpos[-4:] = cube_rel[3:7]
+    mujoco.mj_forward(model, data)
+
+    lo, hi = model.jnt_range[:20, 0], model.jnt_range[:20, 1]
+    target = np.clip(cache["cmd_targets"][0], lo, hi)  # 命令契约：从缓存命令起步
+    DELTA = 1.0 / 24.0
+    jp_hist = np.tile(joint_pos, (10, 1))
+    cmd_hist = np.tile(target, (10, 1))
+
+    from mujoco import viewer
+
+    with viewer.launch_passive(model, data) as v:
+        print("Mac 原生策略回放：Ctrl+C 或关窗退出；拖拽/双击可施加外力")
+        step = 0
+        while v.is_running():
+            obs = np.concatenate([jp_hist.reshape(-1), cmd_hist.reshape(-1)])
+            a = np.clip(actor(obs), -1.0, 1.0)
+            prev_target = target.copy()
+            target = np.clip(target + a * DELTA, lo, hi)
+            for i in range(50):  # 20 Hz 控制，1 ms 子步线性插值（契约同训练）
+                data.ctrl[:20] = prev_target + (target - prev_target) * (i + 1) / 50
+                mujoco.mj_step(model, data)
+            jp_hist[:-1], jp_hist[-1] = jp_hist[1:].copy(), data.qpos[:20].copy()
+            cmd_hist[:-1], cmd_hist[-1] = cmd_hist[1:].copy(), target.copy()
+            v.sync()
+            step += 1
+            if step % 100 == 0:
+                print(f"t={step * 0.05:5.1f}s cube z={data.qpos[-5]:.3f} 目标均值={target.mean():+.3f}")
+            if not np.isfinite(data.qpos).all():
+                print("状态发散，停止")
+                break
     return 0
 
 
