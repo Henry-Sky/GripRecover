@@ -469,6 +469,9 @@ def make_cube_yaw_env_cfg(
             "scale_list": (1.0,) if play else (0.95, 0.9, 1.0, 1.05, 1.1),
             "scale_jitter": 0.0 if play else 0.025,
             "cube_cfg": SceneEntityCfg("cube", geom_names=("cube_geom",)),
+            "robot_cfg": SceneEntityCfg("robot", body_names=(palm_body_name,)),
+            "palm_body_name": palm_body_name,
+            "action_name": "joint_pos",
             "pose_range": {
                 "x": (-0.003, 0.003),
                 "y": (-0.003, 0.003),

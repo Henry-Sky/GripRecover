@@ -94,6 +94,12 @@ def _load_grasp_cache(
         "cube_size": torch.from_numpy(sizes).to(device=env.device),
         "cube_pose_rel": torch.from_numpy(cube_pose_rel).to(device=env.device),
     }
+    # B2_v4 全状态恢复协议（GUIDE 5.7）：关节角/速度与命令目标（来源方案缓存没有这些键）
+    for key in ("joint_pos", "joint_vel", "cmd_targets"):
+        if key in data:
+            cache[key] = torch.from_numpy(np.asarray(data[key], dtype=np.float32)).to(device=env.device)
+    if "joint_pos" not in cache:
+        print(f"[hand_cube] 缓存 '{cache_path}' 无 joint_pos/joint_vel/cmd_targets，仅恢复物体状态（来源格式）")
     setattr(env, "_hand_cube_grasp_cache", cache)
     setattr(env, "_hand_cube_grasp_cache_path", cache_path)
     print(f"[hand_cube] loaded grasp cache '{cache_path}' with {n} entries")
@@ -136,12 +142,23 @@ def reset_from_grasp_cache(
     scale_list: tuple[float, ...] | list[float] | None = None,
     scale_jitter: float = 0.025,
     cube_cfg: SceneEntityCfg = _DEFAULT_CUBE_CFG,
+    robot_cfg: SceneEntityCfg | None = None,
+    palm_body_name: str = "palm",
+    action_name: str = "joint_pos",
 ) -> None:
-    """Reset cube size+pose from cache.
+    """Reset hand state + cube size/pose from cache.
 
-    The cache must contain: ``cube_size`` and ``cube_pose_rel`` (or ``cube_pose``),
-    where pose is relative to env origin. Robot joints are not touched.
+    B2_v4 全状态协议（GUIDE 5.7）：``cube_pose_rel`` 为 **palm_frame 系**位姿
+    （掌框与世界轴对齐，原点在掌心），同时恢复缓存的手部关节角/速度并把
+    命令目标按动作契约回灌（stage_restored_reset_target）。
+    来源格式缓存（无关节键、env 原点系 pose）不受影响：缺 robot_cfg 时
+    保持旧行为。
     """
+    if robot_cfg is None:
+        raise ValueError(
+            "reset_from_grasp_cache 需要 robot_cfg（palm 系全状态恢复）。"
+            "来源方案的 env 原点系恢复不适用于 B2_v4。"
+        )
     env_ids = _resolve_env_ids(env, env_ids)
     if len(env_ids) == 0:
         return
@@ -191,8 +208,42 @@ def reset_from_grasp_cache(
     env.sim.model.geom_size[env_ids[:, None], geom_ids[None, :], :] = selected_geom_sizes
 
     cube_pose_rel = cache_cube_pose_rel[chosen_cache_ids].clone()
+
+    robot: Entity = env.scene[robot_cfg.name]
+    if len(robot_cfg.body_ids) != 1:
+        raise ValueError(f"palm_body_name='{palm_body_name}' 必须唯一匹配一个 body")
+    # palm_frame 原点即 palm body 原点，且与世界轴对齐（GUIDE 5.5）：
+    # cube 世界位姿 = palm 位姿 ∘ palm 系相对位姿（泛化写成四元数复合，不依赖对齐假设）
+    palm_pose_w = robot.data.body_link_pose_w[env_ids, robot_cfg.body_ids[0]]
     cube_pose_w = cube_pose_rel.clone()
-    cube_pose_w[:, 0:3] += env.scene.env_origins[env_ids]
+    cube_pose_w[:, 0:3] += palm_pose_w[:, 0:3]
+    cube_pose_w[:, 3:7] = quat_mul(palm_pose_w[:, 3:7], cube_pose_w[:, 3:7])
+
+    # 手部关节角/速度恢复（缓存顺序 = 实体关节顺序：thumb→little J1..J4，GUIDE 5.2）
+    if "joint_pos" in cache:
+        n_joints = cache["joint_pos"].shape[1]
+        entity_joints = robot.joint_names
+        if len(entity_joints) != n_joints:
+            raise ValueError(
+                f"缓存关节数 {n_joints} 与实体关节数 {len(entity_joints)} 不一致，"
+                "确认缓存由本项目 generate_grasp_cache.py 生成"
+            )
+        robot.write_joint_state_to_sim(
+            cache["joint_pos"][chosen_cache_ids],
+            cache["joint_vel"][chosen_cache_ids] if "joint_vel" in cache
+            else torch.zeros_like(cache["joint_pos"][chosen_cache_ids]),
+            env_ids=env_ids,
+        )
+        # 缓存命令目标按同一动作契约回灌（GUIDE 3.4）：先写 _target 再交给
+        # ActionManager.reset 的覆盖机制（stage_restored_reset_target）
+        if "cmd_targets" in cache:
+            term = env.action_manager.get_term(action_name)
+            stage = getattr(term, "stage_restored_reset_target", None)
+            if stage is not None:
+                term._target[env_ids] = cache["cmd_targets"][chosen_cache_ids]
+                stage(env_ids)
+            else:
+                print("[hand_cube] 动作项无 stage_restored_reset_target，跳过命令回灌")
 
     if pose_range is None:
         pose_range = {}
