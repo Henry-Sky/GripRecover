@@ -80,6 +80,12 @@ def _load_grasp_cache(
 
         sizes = np.asarray(data[size_key], dtype=np.float32).reshape(-1)
         cube_pose_rel = np.asarray(cube_pose_rel, dtype=np.float32)
+        # B2_v4 全状态恢复协议（GUIDE 5.7）：关节角/速度与命令目标（来源方案缓存没有这些键）
+        extra = {
+            key: np.asarray(data[key], dtype=np.float32)
+            for key in ("joint_pos", "joint_vel", "cmd_targets")
+            if key in data
+        }
 
     if cube_pose_rel.ndim != 2 or cube_pose_rel.shape[1] != 7:
         raise ValueError(f"cube pose must be shape (N, 7), got {cube_pose_rel.shape}")
@@ -94,10 +100,8 @@ def _load_grasp_cache(
         "cube_size": torch.from_numpy(sizes).to(device=env.device),
         "cube_pose_rel": torch.from_numpy(cube_pose_rel).to(device=env.device),
     }
-    # B2_v4 全状态恢复协议（GUIDE 5.7）：关节角/速度与命令目标（来源方案缓存没有这些键）
-    for key in ("joint_pos", "joint_vel", "cmd_targets"):
-        if key in data:
-            cache[key] = torch.from_numpy(np.asarray(data[key], dtype=np.float32)).to(device=env.device)
+    for key, value in extra.items():
+        cache[key] = torch.from_numpy(value).to(device=env.device)
     if "joint_pos" not in cache:
         print(f"[hand_cube] 缓存 '{cache_path}' 无 joint_pos/joint_vel/cmd_targets，仅恢复物体状态（来源格式）")
     setattr(env, "_hand_cube_grasp_cache", cache)
