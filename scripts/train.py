@@ -1,4 +1,4 @@
-"""Single-GPU PPO training entry point."""
+"""PPO training entry point: one GPU by default, multi-GPU via torchrun."""
 
 from utils.runtime import run_entry
 

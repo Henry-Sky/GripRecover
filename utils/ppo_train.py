@@ -1,7 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 # Adapted from in-hand-rotation-mjlab, commit 0ab03eb2244b4a1a020d94ef38a4823bb9e15ba0.
 # See NOTICE for source paths and modifications.
-"""Train a PPO policy on one GPU; logs go to logs/rsl_rl/<experiment>/<run>."""
+"""Train a PPO policy: single GPU by default, single-node multi-GPU via torchrun.
+
+Multi-GPU is data-parallel: the total environment count from ``--env.scene.num-envs``
+is divided evenly across ranks, so the effective batch stays identical to the
+single-GPU recipe. Launch with e.g.::
+
+    torchrun --standalone --nproc_per_node=8 scripts/train.py <task> --gpu-ids 0 1 2 3 4 5 6 7
+"""
 
 import os
 import sys
@@ -126,6 +133,21 @@ def run_train(task_id: str, cfg: TrainConfig, log_dir: Path) -> None:
 
     cfg.agent.seed = seed
     cfg.env.seed = seed
+
+    # Data-parallel multi-GPU: keep the total environment count fixed and split
+    # it across ranks, so batch statistics match the single-GPU recipe.
+    world_size = int(os.environ.get("WORLD_SIZE", "1"))
+    if world_size > 1:
+        total_envs = cfg.env.scene.num_envs
+        if total_envs % world_size != 0:
+            raise ValueError(
+                f"num_envs ({total_envs}) must be divisible by WORLD_SIZE ({world_size})"
+            )
+        cfg.env.scene.num_envs = total_envs // world_size
+        print(
+            f"[INFO] Distributed: {world_size} ranks x "
+            f"{total_envs // world_size} envs per rank (total {total_envs})"
+        )
 
     print(f"[INFO] Training with: device={device}, seed={seed}, rank={rank}")
 
@@ -281,8 +303,16 @@ def run_train(task_id: str, cfg: TrainConfig, log_dir: Path) -> None:
 def launch_training(task_id: str, args: TrainConfig | None = None):
     args = args or TrainConfig.from_task(task_id)
     selected_gpus, num_gpus = select_gpus(args.gpu_ids)
-    if num_gpus != 1 or selected_gpus is None:
-        raise ValueError("GripRecover training requires exactly one GPU")
+    if selected_gpus is None or num_gpus < 1:
+        raise ValueError("GripRecover training requires at least one GPU")
+    world_size = int(os.environ.get("WORLD_SIZE", "1"))
+    if num_gpus > 1 or world_size > 1:
+        # Multi-GPU must run under torchrun, which sets RANK/LOCAL_RANK/WORLD_SIZE.
+        if "RANK" not in os.environ or num_gpus != world_size:
+            raise ValueError(
+                f"Multi-GPU training requires torchrun with --nproc_per_node={num_gpus}; "
+                f"got WORLD_SIZE={world_size}, RANK set={'RANK' in os.environ}"
+            )
     os.environ["CUDA_VISIBLE_DEVICES"] = ",".join(map(str, selected_gpus))
     os.environ["MUJOCO_GL"] = "egl"
     log_dir_name = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")

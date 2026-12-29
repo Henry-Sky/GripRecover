@@ -101,4 +101,14 @@ P1 的真实 GPU 冒烟使用 `bash tests/verify.sh --gpu`，执行 256 环境�
 
 本地预览：`uv run scripts/preview.py --grasp-config configs/five_finger_initial.json`。
 
-新任务 `Mjlab-B2v4-Cube-Yaw-FiveFinger` 从同一份 JSON 恢复完整初态，实验目录为 `logs/rsl_rl/b2v4_yaw_five_finger_v1/`，种子 73118，从零训练。该单初态不再独立随机旋转、缩放或平移物块；保留原来的物理参数随机化和 PPO 配方。旧任务和旧缓存不变。Pod 拉取后使用 `bash scripts/pod/train_five_finger.sh <GPU编号>`，设置 128 个 CPU 线程。
+新任务 `Mjlab-B2v4-Cube-Yaw-FiveFinger` 从同一份 JSON 恢复完整初态，实验目录为 `logs/rsl_rl/b2v4_yaw_five_finger_v1/`，种子 73118，从零训练。该单初态不再独立随机旋转、缩放或平移物块；保留原来的物理参数随机化和 PPO 配方。旧任务和旧缓存不变。
+
+Pod 端启动（先 `git pull --ff-only origin main` 同步）：
+
+```bash
+bash scripts/pod/train_five_finger.sh <GPU编号>          # 单卡
+bash scripts/pod/train_five_finger_dist.sh <N卡>          # 多卡 torchrun 数据并行（总环境数 4096 按卡均分，自动断点续训）
+nohup bash scripts/pod/watchdog.sh <N卡> 5000 > /dev/null 2>&1 &   # 看护：进程退出且未到迭代上限时自动续训
+```
+
+单卡启动脚本每卡设置 128 个 CPU 线程；多卡脚本按 `128/N` 分配。

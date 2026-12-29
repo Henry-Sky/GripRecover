@@ -1,34 +1,30 @@
 #!/usr/bin/env bash
-# Pod 通宵训练看护：训练进程退出且未达迭代上限时，自动断点续训。
-# 用法: bash scripts/pod/watchdog.sh [experiment] [max_iter]
-# 依赖: uv 在 PATH 或 /workspace/GripRecover_B2/.tools/bin
+# 五指实验多卡训练看护：torchrun 进程退出且未到迭代上限时，重新拉起（断点续训）。
+# 用法: bash scripts/pod/watchdog.sh N_GPU [MAX_ITER] [LOG] [额外 train.py 参数...]
+# 日志编号差一：rsl_rl 最后一次迭代显示 4999/5000 即完成，判据用 >= MAX_ITER-1。
 set -u
 cd /workspace/GripRecover
-EXP="${1:-b2v4_yaw_p2_fix}"
+NGPU="${1:-8}"
 MAX_ITER="${2:-5000}"
+LOG="${3:-outputs/five_finger_v1/train_dist_${NGPU}gpu.log}"
+if [ "$#" -gt 3 ]; then EXTRA_ARGS=("${@:4}"); else EXTRA_ARGS=(); fi
 MAX_RESTARTS=30
-LOG=/workspace/GripRecover/.train.log
-WLOG=/workspace/GripRecover/.watchdog.log
-PY=/workspace/GripRecover/.venv/bin/python
+WLOG=.watchdog_dist.log
 restarts=0
-echo "$(date '+%F %T') 看护启动 (experiment=$EXP max_iter=$MAX_ITER)" >> "$WLOG"
+echo "$(date '+%F %T') 看护启动 (ngpu=$NGPU max_iter=$MAX_ITER log=$LOG)" >> "$WLOG"
 while [ "$restarts" -lt "$MAX_RESTARTS" ]; do
-  if ! pgrep -f "[t]rain.py Mjlab-B2v4-Cube-Yaw" > /dev/null; then
+  # exec 之后进程名变为 torchrun/python，按 train.py 路径匹配（launcher 与 worker 均含）。
+  if ! pgrep -f "scripts/[t]rain.py|train_five_finger_[d]ist.sh" > /dev/null; then
     iter=$(grep -oE "Learning iteration [0-9]+/[0-9]+" "$LOG" 2>/dev/null | tail -1 | grep -oE "[0-9]+" | head -1)
     iter=${iter:-0}
-    if [ "$iter" -ge "$((MAX_ITER-1))" ]; then  # rsl_rl 日志编号差一，4999 即完成
+    if [ "$iter" -ge "$((MAX_ITER - 1))" ]; then
       echo "$(date '+%F %T') 训练完成（迭代 $iter/$MAX_ITER），看护退出" >> "$WLOG"
       exit 0
     fi
-    restarts=$((restarts+1))
+    restarts=$((restarts + 1))
     echo "$(date '+%F %T') 训练进程退出（迭代 $iter），第 $restarts 次断点续训" >> "$WLOG"
-    CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=128 MKL_NUM_THREADS=128 MUJOCO_GL=egl \
-      nohup "$PY" scripts/train.py Mjlab-B2v4-Cube-Yaw \
-      --env.scene.num-envs 4096 --agent.max-iterations "$MAX_ITER" \
-      --agent.save-interval 25 --agent.run-name "$EXP" \
-      --agent.experiment-name "$EXP" --agent.resume \
-      >> "$LOG" 2>&1 &
-    sleep 120
+    nohup bash scripts/pod/train_five_finger_dist.sh "$NGPU" "${EXTRA_ARGS[@]}" >> /dev/null 2>&1 &
+    sleep 180
   fi
   sleep 60
 done
