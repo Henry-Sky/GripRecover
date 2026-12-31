@@ -24,7 +24,7 @@ README 提供项目入口；具体参数和验收以指导、约束为准。新�
 
 ## 目录职责与约束
 
-项目根目录就是 GripRecover。核心代码按运行平台组织：跨平台通用在 `common/`，macOS 原生在 `mac/`，Pod GPU 栈在 `pod/`；手模型实现集中在 `model/config/<代号>/`，由 `configs/embodiment.json` 选择。下表包含当前已有目录和后续规划；按当前阶段需要增加文件，不提前实现后续模块。
+项目根目录就是 GripRecover。核心代码按运行平台组织：跨平台通用在 `common/`，macOS 原生在 `mac/`，Pod GPU 栈在 `pod/`；手模型实现集中在 `model/config/<代号>/`，由 `configs/embodiment.yaml` 选择。下表包含当前已有目录和后续规划；按当前阶段需要增加文件，不提前实现后续模块。
 
 各目录必要时可根据功能划分子目录，保持职责清晰；按实际需要增加层级，避免重复实现和无用的空目录。
 
@@ -37,7 +37,7 @@ README 提供项目入口；具体参数和验收以指导、约束为准。新�
 | `mac/` | macOS：numpy Actor 前向、原生回放状态 | 已有；预览使用，不 import GPU 栈 |
 | `pod/` | Pod：任务 mdp、增量动作、训练/回放/评估运行器 | 已有 Yaw 核心模块；P3 加 `pod/tasks/perturb/`，P4 加 `pod/contacts/`、`pod/world_model/` |
 | `scripts/` | 训练、回放、缓存生成、评估与渲染入口 | 已有训练、回放、列表与评估入口（验证驱动 `verify.sh` 在 `tests/`）；P4 再增加世界模型入口 |
-| `configs/` | 纯数据配置：embodiment 代号选择、实验初值 JSON | 已有；环境/随机化/PPO/注册工厂在 `pod/tasks/cube_yaw/cfg.py`、`pod/tasks/*_task.py`、`pod/runners/ppo_cfg.py` |
+| `configs/` | 纯数据配置：YAML 参数（embodiment/训练配方/任务环境/随机化，可注释）+ JSON 初值快照 | 已有；环境/随机化/PPO/注册工厂在 `pod/tasks/cube_yaw/cfg.py`、`pod/tasks/*_task.py`、`pod/runners/ppo_cfg.py` |
 | `tests/` | 当前阶段的功能与接口验证 | 已有工程检查、场景检查与 Linux Yaw 数学/配置测试；物理对照在 P1 增加。测试与验证代码及驱动只放 `tests/` |
 | `data/` | 抓取缓存、轨迹和数据集 | 规划；不入 Git，保存来源、种子、划分和资产版本 |
 | `ckpts/` | 本地保留的策略与模型检查点 | 当前为空；不入 Git，权重须配套归一化、配置和接口元数据 |

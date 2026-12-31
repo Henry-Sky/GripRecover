@@ -6,6 +6,7 @@ import sys
 if sys.platform == "linux":
     from mjlab.tasks.registry import register_mjlab_task
     from pod.tasks.cube_yaw.cfg import make_cube_yaw_env_cfg
+    from common.config import load_config
     from common.embodiment import default_embodiment
     from pod.runners.ppo_cfg import cube_yaw_ppo_cfg
     from hands import entity_module
@@ -41,12 +42,13 @@ if sys.platform == "linux":
         return cfg
 
     def five_finger_ppo_cfg():
+        exp = load_config("train")["experiments"]["five_finger"]
         cfg = cube_yaw_ppo_cfg()
-        cfg.experiment_name = EXPERIMENT
-        cfg.run_name = "five_finger_from_scratch"
-        cfg.resume = False
-        cfg.seed = 73118
-        cfg.save_interval = 25
+        cfg.experiment_name = exp["experiment_name"]
+        cfg.run_name = exp["run_name"]
+        cfg.resume = exp["resume"]
+        cfg.seed = exp["seed"]
+        cfg.save_interval = exp["save_interval"]
         return cfg
 
     register_mjlab_task(

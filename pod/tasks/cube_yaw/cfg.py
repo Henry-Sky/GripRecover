@@ -25,11 +25,16 @@ from pathlib import Path
 from mjlab.entity import EntityCfg
 from mjlab.sensor import ContactMatch, ContactSensorCfg
 from pod.tasks.cube_yaw.randomization import apply_yaw_randomization
+from common.config import load_config
 
-_ACTOR_OBS_DELAY_MIN_LAG = 0
-_ACTOR_OBS_DELAY_MAX_LAG = 1
-_ACTOR_OBS_DELAY_HOLD_PROB = 0.9
-_ACTOR_OBS_DELAY_UPDATE_PERIOD = 10
+_ENV = load_config("env")
+_OBS = _ENV["observation"]
+_CUR = _ENV["curriculum"]
+_S = _ENV["sim"]
+_ACTOR_OBS_DELAY_MIN_LAG = _OBS["delay_min_lag"]
+_ACTOR_OBS_DELAY_MAX_LAG = _OBS["delay_max_lag"]
+_ACTOR_OBS_DELAY_HOLD_PROB = _OBS["delay_hold_prob"]
+_ACTOR_OBS_DELAY_UPDATE_PERIOD = _OBS["delay_update_period"]
 
 
 def make_cube_yaw_env_cfg(
@@ -62,7 +67,7 @@ def make_cube_yaw_env_cfg(
     actor_terms = {
         "joint_pos": ObservationTermCfg(
             func=envs_mdp.joint_pos_rel,
-            noise=Unoise(n_min=-0.01, n_max=0.01),
+            noise=Unoise(n_min=-_OBS["joint_noise"], n_max=_OBS["joint_noise"]),
             delay_min_lag=_ACTOR_OBS_DELAY_MIN_LAG,
             delay_max_lag=_ACTOR_OBS_DELAY_MAX_LAG,
             delay_hold_prob=_ACTOR_OBS_DELAY_HOLD_PROB,
@@ -152,7 +157,7 @@ def make_cube_yaw_env_cfg(
         "actor": ObservationGroupCfg(
             actor_terms,
             enable_corruption=True,
-            history_length=10,
+            history_length=_OBS["history_length"],
             flatten_history_dim=True,
         ),
         "critic": ObservationGroupCfg(
@@ -172,8 +177,8 @@ def make_cube_yaw_env_cfg(
             use_default_offset=False,
             clip_to_joint_limits=True,
             use_soft_joint_pos_limits=True,
-            delta_min=-(1 / 24),
-            delta_max=(1 / 24),
+            delta_min=-(1.0 / _ENV["action"]["delta_divisor"]),
+            delta_max=(1.0 / _ENV["action"]["delta_divisor"]),
             interpolate_decimation=True,
         )
     }
@@ -205,7 +210,7 @@ def make_cube_yaw_env_cfg(
             func=envs_mdp.reset_joints_by_offset,
             mode="reset",
             params={
-                "position_range": (-0.03, 0.03),
+                "position_range": (_ENV["reset"]["joint_offset"], _ENV["reset"]["joint_offset"]),
                 "velocity_range": (0.0, 0.0),
                 "asset_cfg": SceneEntityCfg("robot", joint_names=(".*",)),
             },
@@ -215,12 +220,7 @@ def make_cube_yaw_env_cfg(
             mode="reset",
             params={
                 "asset_cfg": SceneEntityCfg("cube"),
-                "pose_range": {
-                    "x": (-0.015, 0.015),
-                    "y": (-0.015, 0.015),
-                    "z": (-0.01, 0.01),
-                    "yaw": (-3.14, 3.14),
-                },
+                "pose_range": {k: tuple(v) for k, v in _ENV["reset"]["cube_pose_range"].items()},
                 "velocity_range": {},
             },
         ),
@@ -231,21 +231,17 @@ def make_cube_yaw_env_cfg(
         # R_rotate = clip(ω_fd_z) * drift_factor(xyz, roll/pitch error from reset)
         "rotate_finite_diff": RewardTermCfg(
             func=hand_cube_mdp.object_yaw_finite_diff_clipped,
-            weight=1.25,
+            weight=_ENV["rewards"]["rotate"]["weight"],
             params={
                 "object_name": "cube",
-                "clip_min": -0.25,
-                "clip_max": 0.25,
-                # Smooth finite-difference yaw over recent steps for robustness.
-                "history_steps": 4,
-                # Multiplicative drift gate on non-yaw motion from reset pose.
-                # If position drift > 2 cm or roll/pitch tilt drift > threshold,
-                # reduce this reward to 10% (step mode).
-                "drift_position_threshold": 0.02,
-                "drift_tilt_threshold": 0.35,
-                "drift_mode": "step",
-                "drift_inside_factor": 1.0,
-                "drift_outside_factor": 0.1,
+                "clip_min": _ENV["rewards"]["rotate"]["clip_min"],
+                "clip_max": _ENV["rewards"]["rotate"]["clip_max"],
+                "history_steps": _ENV["rewards"]["rotate"]["history_steps"],
+                "drift_position_threshold": _ENV["rewards"]["rotate"]["drift_position_threshold"],
+                "drift_tilt_threshold": _ENV["rewards"]["rotate"]["drift_tilt_threshold"],
+                "drift_mode": _ENV["rewards"]["rotate"]["drift_mode"],
+                "drift_inside_factor": _ENV["rewards"]["rotate"]["drift_inside_factor"],
+                "drift_outside_factor": _ENV["rewards"]["rotate"]["drift_outside_factor"],
             },
         ),
         # "fingertip_contact": RewardTermCfg(
@@ -255,32 +251,32 @@ def make_cube_yaw_env_cfg(
         # ),
         "object_linvel_penalty": RewardTermCfg(
             func=hand_cube_mdp.object_linvel_l1,
-            weight=-0.3,
+            weight=_ENV["rewards"]["object_linvel_penalty"]["weight"],
             params={"object_name": "cube"},
         ),
         "pose_diff_penalty": RewardTermCfg(
             func=hand_cube_mdp.pose_diff_l2_from_reset,
-            weight=-0.1,
+            weight=_ENV["rewards"]["pose_diff_penalty"]["weight"],
             params={
                 "asset_cfg": SceneEntityCfg("robot", joint_names=(".*",)),
                 "average_per_joint": False,
-                "joint_tolerance": 0.4,
+                "joint_tolerance": _ENV["rewards"]["pose_diff_penalty"]["joint_tolerance"],
             },
         ),
         "torque_penalty": RewardTermCfg(
             func=hand_cube_mdp.joint_torque_l2,
-            weight=-0.1,
+            weight=_ENV["rewards"]["torque_penalty"]["weight"],
             params={"asset_cfg": SceneEntityCfg("robot", joint_names=(".*",))},
         ),
         "work_penalty": RewardTermCfg(
             func=hand_cube_mdp.actuator_work_l2_penalty,
-            weight=-0.05,
+            weight=_ENV["rewards"]["work_penalty"]["weight"],
             params={"asset_cfg": SceneEntityCfg("robot", joint_names=(".*",))},
         ),
         "object_fallen": RewardTermCfg(
             func=hand_cube_mdp.object_fallen,
-            weight=-10.0,
-            params={"object_name": "cube", "minimum_height": 0.2},
+            weight=_ENV["rewards"]["object_fallen"]["weight"],
+            params={"object_name": "cube", "minimum_height": _ENV["rewards"]["object_fallen"]["default_minimum_height"]},
         ),
     }
 
@@ -288,17 +284,17 @@ def make_cube_yaw_env_cfg(
         "time_out": TerminationTermCfg(func=envs_mdp.time_out, time_out=True),
         "cube_fell": TerminationTermCfg(
             func=envs_mdp.root_height_below_minimum,
-            params={"minimum_height": 0.2, "asset_cfg": SceneEntityCfg("cube")},
+            params={"minimum_height": _ENV["rewards"]["object_fallen"]["default_minimum_height"], "asset_cfg": SceneEntityCfg("cube")},
         ),
         "cube_too_fast": TerminationTermCfg(
             func=hand_cube_mdp.object_linear_speed_above,
-            params={"max_linear_speed": 1.0, "asset_cfg": SceneEntityCfg("cube")},
+            params={"max_linear_speed": _ENV["terminations"]["max_linear_speed"], "asset_cfg": SceneEntityCfg("cube")},
         ),
         "cube_pose_deviation": TerminationTermCfg(
             func=hand_cube_mdp.object_pose_rp_position_deviation_from_reset,
             params={
-                "max_position_error": 0.08,
-                "max_tilt_error": 0.8,
+                "max_position_error": _ENV["terminations"]["max_position_error"],
+                "max_tilt_error": _ENV["terminations"]["max_tilt_error"],
                 "asset_cfg": SceneEntityCfg("cube"),
             },
         ),
@@ -310,9 +306,9 @@ def make_cube_yaw_env_cfg(
             func=hand_cube_mdp.object_rotation_progress,
             params={
                 "asset_cfg": SceneEntityCfg("cube"),
-                "target_yaw_rate": 0.20,
-                "position_threshold": 0.02,
-                "tilt_threshold": 0.35,
+                "target_yaw_rate": _ENV["metrics"]["target_yaw_rate"],
+                "position_threshold": _ENV["metrics"]["position_threshold"],
+                "tilt_threshold": _ENV["metrics"]["tilt_threshold"],
             },
         ),
         "linear_speed": MetricsTermCfg(
@@ -343,12 +339,12 @@ def make_cube_yaw_env_cfg(
             params={
                 "reward_name": "object_linvel_penalty",
                 "metric_name": "rotation_progress",
-                "progress_min": 0.05,
-                "progress_max": 0.25,
-                "weight_min": -0.03,
-                "weight_max": -0.3,
-                "ema_alpha": 0.08,
-                "weight_lerp": 0.15,
+                "progress_min": _CUR["progress_min"],
+                "progress_max": _CUR["progress_max"],
+                "weight_min": _CUR["weights"]["object_linvel_penalty"][0],
+                "weight_max": _CUR["weights"]["object_linvel_penalty"][1],
+                "ema_alpha": _CUR["ema_alpha"],
+                "weight_lerp": _CUR["weight_lerp"],
             },
         ),
         "pose_diff_penalty_weight": CurriculumTermCfg(
@@ -356,12 +352,12 @@ def make_cube_yaw_env_cfg(
             params={
                 "reward_name": "pose_diff_penalty",
                 "metric_name": "rotation_progress",
-                "progress_min": 0.05,
-                "progress_max": 0.25,
-                "weight_min": -0.01,
-                "weight_max": -0.1,
-                "ema_alpha": 0.08,
-                "weight_lerp": 0.15,
+                "progress_min": _CUR["progress_min"],
+                "progress_max": _CUR["progress_max"],
+                "weight_min": _CUR["weights"]["pose_diff_penalty"][0],
+                "weight_max": _CUR["weights"]["pose_diff_penalty"][1],
+                "ema_alpha": _CUR["ema_alpha"],
+                "weight_lerp": _CUR["weight_lerp"],
             },
         ),
         "torque_penalty_weight": CurriculumTermCfg(
@@ -369,12 +365,12 @@ def make_cube_yaw_env_cfg(
             params={
                 "reward_name": "torque_penalty",
                 "metric_name": "rotation_progress",
-                "progress_min": 0.05,
-                "progress_max": 0.25,
-                "weight_min": -0.1,
-                "weight_max": -1.0,
-                "ema_alpha": 0.08,
-                "weight_lerp": 0.15,
+                "progress_min": _CUR["progress_min"],
+                "progress_max": _CUR["progress_max"],
+                "weight_min": _CUR["weights"]["torque_penalty"][0],
+                "weight_max": _CUR["weights"]["torque_penalty"][1],
+                "ema_alpha": _CUR["ema_alpha"],
+                "weight_lerp": _CUR["weight_lerp"],
             },
         ),
         "work_penalty_weight": CurriculumTermCfg(
@@ -382,12 +378,12 @@ def make_cube_yaw_env_cfg(
             params={
                 "reward_name": "work_penalty",
                 "metric_name": "rotation_progress",
-                "progress_min": 0.05,
-                "progress_max": 0.25,
-                "weight_min": -0.01,
-                "weight_max": -0.1,
-                "ema_alpha": 0.08,
-                "weight_lerp": 0.15,
+                "progress_min": _CUR["progress_min"],
+                "progress_max": _CUR["progress_max"],
+                "weight_min": _CUR["weights"]["work_penalty"][0],
+                "weight_max": _CUR["weights"]["work_penalty"][1],
+                "ema_alpha": _CUR["ema_alpha"],
+                "weight_lerp": _CUR["weight_lerp"],
             },
         ),
     }
@@ -396,8 +392,8 @@ def make_cube_yaw_env_cfg(
         scene=SceneCfg(
             terrain=TerrainEntityCfg(),
             entities={},
-            num_envs=1,
-            env_spacing=0.6,
+            num_envs=_ENV["scene"]["num_envs"],
+            env_spacing=_S["env_spacing"],
         ),
         observations=observations,
         actions=actions,
@@ -419,16 +415,16 @@ def make_cube_yaw_env_cfg(
             nconmax=nconmax,
             njmax=njmax,
             mujoco=MujocoCfg(
-                timestep=0.005,
-                iterations=10,
-                ls_iterations=20,
-                impratio=10,
+                timestep=_S["timestep"],
+                iterations=_S["iterations"],
+                ls_iterations=_S["ls_iterations"],
+                impratio=_S["impratio"],
                 cone="elliptic",
             ),
         ),
-        decimation=10,
+        decimation=_S["decimation"],
         # Match LEAP: 400 control steps at 20 Hz.
-        episode_length_s=20.0,
+        episode_length_s=_S["episode_length_s"],
         scale_rewards_by_dt=True,
     )
     cfg.scene.entities = {"robot": robot_cfg, "cube": cube_cfg}
@@ -455,29 +451,22 @@ def make_cube_yaw_env_cfg(
             num_slots=1,
         ),
     )
-    cfg.sim.contact_sensor_maxmatch = 256
+    cfg.sim.contact_sensor_maxmatch = _S["contact_sensor_maxmatch"]
     cfg.metrics["fingertip_contact_count"] = MetricsTermCfg(
         func=hand_cube_mdp.contact_count, params={"sensor_name": "fingertip_cube_contact"}
     )
-    cfg.events["reset_robot_joints"].params["position_range"] = (0.0, 0.0)
-    cfg.events["reset_robot_joints"].params["velocity_range"] = (0.0, 0.0)
     cfg.events["reset_from_grasp_cache"] = EventTermCfg(
         func=hand_cube_mdp.reset_from_grasp_cache,
         mode="reset",
         params={
             "cache_file": str(Path(grasp_cache_file).resolve()),
-            "scale_list": (1.0,) if play else (0.95, 0.9, 1.0, 1.05, 1.1),
-            "scale_jitter": 0.0 if play else 0.025,
+            "scale_list": (1.0,) if play else tuple(_ENV["reset"]["cache_scale_list"]),
+            "scale_jitter": 0.0 if play else _ENV["reset"]["cache_scale_jitter"],
             "cube_cfg": SceneEntityCfg("cube", geom_names=("cube_geom",)),
             "robot_cfg": SceneEntityCfg("robot", body_names=(palm_body_name,)),
             "palm_body_name": palm_body_name,
             "action_name": "joint_pos",
-            "pose_range": {
-                "x": (-0.003, 0.003),
-                "y": (-0.003, 0.003),
-                "z": (-0.002, 0.002),
-                "yaw": (-3.14, 3.14),
-            },
+            "pose_range": {k: tuple(v) for k, v in _ENV["reset"]["cache_pose_range"].items()},
         },
     )
     if domain_randomization:

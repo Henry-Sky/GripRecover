@@ -1,0 +1,38 @@
+# 训练配方默认值；CLI（--agent.* / --env.*）优先于本文件。超参见 GUIDE 3.7
+ppo:
+  experiment_name: b2v4_cube_yaw
+  logger: tensorboard
+  save_interval: 100        # 迭代存档间隔
+  num_steps_per_env: 32     # 每环境每次迭代的 rollout 步数
+  max_iterations: 5000
+  clip_actions: 1.0
+  # Actor/Critic 网络：512-512-256 ELU，观察归一化开启
+  hidden_dims: [512, 512, 256]
+  activation: elu
+  obs_normalization: true
+  # 高斯分布：初始 std 0.7，截断 [0.05, 1.0]
+  init_std: 0.7
+  std_type: scalar
+  std_range: [0.05, 1.0]
+  # PPO 损失与优化：KL 自适应学习率，目标 KL 0.01
+  value_loss_coef: 1.0
+  use_clipped_value_loss: true
+  clip_param: 0.2
+  entropy_coef: 0.003
+  num_learning_epochs: 5
+  num_mini_batches: 4
+  learning_rate: 1.0e-3
+  schedule: adaptive
+  gamma: 0.99
+  lam: 0.95
+  desired_kl: 0.01
+  max_grad_norm: 1.0
+
+experiments:
+  # 五指初值独立实验：单初态从零训练，加快存档便于从 Pod 取回
+  five_finger:
+    experiment_name: b2v4_yaw_five_finger_v1
+    run_name: five_finger_from_scratch
+    seed: 73118
+    save_interval: 25
+    resume: false

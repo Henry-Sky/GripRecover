@@ -72,3 +72,31 @@ def test_hand_spec_import_keeps_mac_gpu_free():
         "assert 'torch' not in sys.modules, 'spec 不得导入 torch'"
     )
     subprocess.run([sys.executable, "-c", code], check=True)
+
+
+def test_config_yaml_parameters_match_guide_defaults():
+    """configs/*.yaml 的关键参数必须与 GUIDE 3.5-3.7 的登记值一致。"""
+    from common.config import load_config
+
+    train = load_config("train")
+    ppo = train["ppo"]
+    assert ppo["learning_rate"] == 0.001 and ppo["desired_kl"] == 0.01
+    assert ppo["num_steps_per_env"] == 32 and ppo["max_iterations"] == 5000
+    assert ppo["hidden_dims"] == [512, 512, 256] and ppo["activation"] == "elu"
+    exp = train["experiments"]["five_finger"]
+    assert exp["seed"] == 73118 and exp["resume"] is False and exp["save_interval"] == 25
+
+    env = load_config("env")
+    assert env["sim"]["timestep"] == 0.005 and env["sim"]["decimation"] == 10
+    assert env["sim"]["impratio"] == 10
+    assert env["action"]["delta_divisor"] == 24
+    assert env["rewards"]["rotate"]["weight"] == 1.25
+    assert env["rewards"]["rotate"]["drift_outside_factor"] == 0.1
+    assert env["curriculum"]["weights"]["torque_penalty"] == [-0.1, -1.0]
+    assert env["terminations"]["max_linear_speed"] == 1.0
+
+    rnd = load_config("randomization")
+    assert rnd["shared_contact_friction"] == [0.6, 1.4]
+    assert rnd["cube_mass_scale"] == [0.7, 1.4]
+
+    assert load_config("embodiment")["default_embodiment"] == "b2v4"

@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Adapted from in-hand-rotation-mjlab, commit 0ab03eb2244b4a1a020d94ef38a4823bb9e15ba0.
 # See NOTICE for source paths and modifications.
+"""PPO recipe assembled from configs/train.json (dataclass defaults live there)."""
+
+from common.config import load_config
 from mjlab.rl import (
     RslRlModelCfg,
     RslRlOnPolicyRunnerCfg,
@@ -9,41 +12,41 @@ from mjlab.rl import (
 
 
 def cube_yaw_ppo_cfg() -> RslRlOnPolicyRunnerCfg:
+    params = load_config("train")["ppo"]
+    model = dict(
+        hidden_dims=tuple(params["hidden_dims"]),
+        activation=params["activation"],
+        obs_normalization=params["obs_normalization"],
+    )
     return RslRlOnPolicyRunnerCfg(
         actor=RslRlModelCfg(
-            hidden_dims=(512, 512, 256),
-            activation="elu",
-            obs_normalization=True,
             distribution_cfg={
                 "class_name": "GaussianDistribution",
-                "init_std": 0.7,
-                "std_type": "scalar",
-                "std_range": (0.05, 1.0),
+                "init_std": params["init_std"],
+                "std_type": params["std_type"],
+                "std_range": tuple(params["std_range"]),
             },
+            **model,
         ),
-        critic=RslRlModelCfg(
-            hidden_dims=(512, 512, 256),
-            activation="elu",
-            obs_normalization=True,
-        ),
+        critic=RslRlModelCfg(**model),
         algorithm=RslRlPpoAlgorithmCfg(
-            value_loss_coef=1.0,
-            use_clipped_value_loss=True,
-            clip_param=0.2,
-            entropy_coef=0.003,
-            num_learning_epochs=5,
-            num_mini_batches=4,
-            learning_rate=1e-3,
-            schedule="adaptive",
-            gamma=0.99,
-            lam=0.95,
-            desired_kl=0.01,
-            max_grad_norm=1.0,
+            value_loss_coef=params["value_loss_coef"],
+            use_clipped_value_loss=params["use_clipped_value_loss"],
+            clip_param=params["clip_param"],
+            entropy_coef=params["entropy_coef"],
+            num_learning_epochs=params["num_learning_epochs"],
+            num_mini_batches=params["num_mini_batches"],
+            learning_rate=params["learning_rate"],
+            schedule=params["schedule"],
+            gamma=params["gamma"],
+            lam=params["lam"],
+            desired_kl=params["desired_kl"],
+            max_grad_norm=params["max_grad_norm"],
         ),
-        experiment_name="b2v4_cube_yaw",
-        logger="tensorboard",
-        save_interval=100,
-        num_steps_per_env=32,
-        max_iterations=5_000,
-        clip_actions=1.0,
+        experiment_name=params["experiment_name"],
+        logger=params["logger"],
+        save_interval=params["save_interval"],
+        num_steps_per_env=params["num_steps_per_env"],
+        max_iterations=params["max_iterations"],
+        clip_actions=params["clip_actions"],
     )

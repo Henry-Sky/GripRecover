@@ -1,0 +1,10 @@
+# 域随机化范围（GUIDE 3.6）；*_scale 为相对基准的缩放倍率，摩擦为绝对滑动系数（P0 已核对来源语义）
+cube_com_offset_m: 0.002            # 质心偏移 ±2 mm
+shared_contact_friction: [0.6, 1.4] # 接触滑动摩擦绝对系数
+cube_mass_scale: [0.7, 1.4]
+robot_link_mass_scale: [0.8, 1.2]
+motor_friction_scale: [0.5, 1.8]
+motor_damping_scale: [0.6, 1.6]
+pd_gain_scale: [0.9, 1.1]
+action_delay_control_periods: [0.5, 1.5]  # 动作延迟（个控制周期）
+effort_limit_scale: [0.9, 1.1]
