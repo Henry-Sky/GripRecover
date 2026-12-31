@@ -35,24 +35,26 @@ GripRecover/
 │   ├── GUIDE.md            项目指导
 │   ├── CONSTRAINTS.md      项目约束
 │   └── EARLY_LESSONS.md    早期经验
-├── model/B2_v4/   手部模型资产，99 个文件
-├── src/          按功能划分的核心实现
+├── model/b2v4/    手部模型资产，99 个文件
+├── model/hands/   手实现：spec.py 原生派生与共享常量、entity.py mjlab 绑定
+├── common/       跨平台通用：入口运行检查、任务注册、物理指纹
+├── mac/          macOS：numpy Actor 前向、原生回放状态
+├── pod/          Ubuntu Pod：任务 mdp、增量动作、训练/回放/评估运行器
 ├── scripts/      训练、评估、回放等入口
-├── utils/        通用工具
 ├── tests/        所有测试与验证代码及 verify.sh 驱动
 └── ckpts/        本地保留的检查点，不入库
 ```
 
 代码按 [GUIDE.md](GUIDE.md) 第 7 节的结构新建在根目录下。
 
-- 项目根目录就是 GripRecover，核心代码直接放在 `src/` 下的功能模块。参数配置统一放根目录 `configs/`，通用工具统一放根目录 `utils/`；每项默认值和公共实现只维护一份。
+- 项目根目录就是 GripRecover，核心代码按运行平台放在 `common/`、`mac/`、`pod/` 顶层包；手实现集中在 `model/hands/<代号>/`，由 `configs/embodiment.py` 选择，任务代码经工厂访问。`common/`、`mac/` 与 `hands.<代号>.spec` 不得 import mjlab、torch 等 GPU 栈。参数配置统一放根目录 `configs/`，跨平台通用工具统一放 `common/`；每项默认值和公共实现只维护一份。
 - 各目录必要时可根据功能划分子目录，保持职责清晰；按实际需要增加层级，避免重复实现和无用的空目录。
 - 测试与验证全部在 `tests/`：测试代码（用例、断言、夹具）由 pytest 统一发现执行，验证驱动 `verify.sh` 也在这里。`scripts/` 只保留训练、评估、回放、预览等运行入口。临时验证要么进 `tests/` 转正，要么用完即删，不在 `src/`、`utils/`、`scripts/` 或项目根留下测试副本。
 - `docs/` 里只放这三份 Markdown，不放原始结果文件。
-- `model/B2_v4/` 保持原样，不修改、不往里写文件。三个顶层文件的哈希见 [GUIDE.md](GUIDE.md) 第 5.1 节；网格文件的哈希清单需要时用 `shasum -a 256` 重新生成。补了掌部碰撞等内容的派生 MJCF 放在代码目录里。
+- `model/b2v4/` 保持原样，不修改、不往里写文件。三个顶层文件的哈希见 [GUIDE.md](GUIDE.md) 第 5.1 节；网格文件的哈希清单需要时用 `shasum -a 256` 重新生成。补了掌部碰撞等内容的派生 MJCF 放在代码目录里。
 - `.gitattributes` 对原始模型关闭换行归一化，保持仓库中的资产字节和已记录哈希一致。
 - 不在项目目录之外新建目录，不做备份包。
-- macOS 默认不区分文件名大小写。项目里已有 `model/B2_v4`，不要再创建只靠大小写区分的名字。
+- macOS 默认不区分文件名大小写。项目里已有 `model/b2v4`，不要再创建只靠大小写区分的名字。
 - 虚拟环境、依赖缓存、大数据和凭据不进 `docs/` 和 `model/`。
 
 ## 3. 运行环境

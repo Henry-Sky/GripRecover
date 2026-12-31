@@ -5,18 +5,21 @@ https://github.com/Msornerrrr/in-hand-rotation-mjlab
 Source commit: 0ab03eb2244b4a1a020d94ef38a4823bb9e15ba0
 
 Original source -> local destination:
-  mdp/actions.py, mdp/events.py -> src/mdp/
-  tasks/hand_cube/mdp/ -> src/tasks/cube_yaw/mdp/
-  tasks/hand_cube/mdp/numerics.py -> utils/numerics.py
+  mdp/actions.py, mdp/events.py -> pod/mdp/
+  tasks/hand_cube/mdp/ (incl. numerics.py) -> pod/tasks/cube_yaw/mdp/
   tasks/hand_cube/hand_cube_env_cfg.py -> configs/cube_yaw.py, configs/randomization.py
   tasks/hand_cube/config/leap_left_custom/rl_cfg.py -> configs/ppo.py
-  utils/rl.py, nan_guard.py, distributed_nan_guard.py, plant.py -> utils/
-  scripts/train.py, play.py -> utils/ppo_train.py, utils/ppo_play.py
-  scripts/eval/eval_yaw.py -> utils/yaw_eval.py (CLI: scripts/eval/eval_yaw.py)
+  utils/rl.py -> pod/runners/agent_cfg.py
+  utils/nan_guard.py, distributed_nan_guard.py -> pod/runners/
+  utils/plant.py -> common/plant.py
+  scripts/train.py, play.py -> pod/runners/ppo_train.py, pod/runners/ppo_play.py
+  scripts/eval/eval_yaw.py -> pod/runners/yaw_eval.py (CLI: scripts/eval/eval_yaw.py)
 
 Source paths above are relative to src/in_hand_rotation_mjlab, except scripts/.
-Changes: functional directory layout, local imports, yaw-only extraction,
-explicit embodiment binding, no LEAP servo coupling, consistent direction sign,
-strict missing-cache handling, single-GPU launch, and project-local runtime caches.
-B2_v4 full-state cache adaptation and runnable task registration belong to P1.
-The original model assets under model/B2_v4 are not relicensed by this notice.
+Changes: platform-first layout (common/mac/pod, hand implementations under
+model/hands/<codename> selected via configs/embodiment.py, 2026-12-31), local
+imports, yaw-only extraction, explicit embodiment binding, no LEAP servo
+coupling, consistent direction sign, strict missing-cache handling, torchrun
+multi-GPU launch (2026-12-29), and project-local runtime caches. B2_v4
+full-state cache adaptation and runnable task registration belong to P1.
+The original model assets under model/b2v4 are not relicensed by this notice.

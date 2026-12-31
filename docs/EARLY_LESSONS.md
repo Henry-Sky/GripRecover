@@ -233,4 +233,13 @@ Pod 同步等待上传授权，Linux 依赖安装与导入尚未验证；本地�
 - **rsl_rl 的 max-iterations 是"再跑 N 次"，不是总量。** 从迭代 101 续训传 5000 会跑到 5101（实测分母 5101）。与文档"最多 5000 次"的总量语义不符，已在入口改为传剩余次数（`max_iterations - current_learning_iteration`）。
 - **自动续训不能只看"最新 run 目录"。** 被杀的 run 会留下没有存档（或只有 model_0）的新目录，按目录名排序取最新就会把它当续训起点、静默从零训练（实测一次：分母正确显示 /5000 但迭代从 0 开始）。改为跨所有 run 目录按检查点修改时间取最新，并删除废目录。
 
-**四指方案扩维后，必须区分关节参与训练、发生接触和产生有效贡献。** 对 model_775.pt 的检查未发现 little J1 输入/输出屏蔽；其输出行 256 项 Adam 一阶、二阶动量非零（优化器 15520 步）。mjlab/CUDA play 配置、确定性 Actor、种子 73117，4 环境各 30 秒、20 Hz 采样、接触阈值 0.01 N：小指接触帧占比 5.54%，峰值法向力 2.302 N；little J1 负动作占 85.25%，下限命令占 69.33%。期间各环境重置 7/1/4/4 次，不是连续旋转验收。Mac 原生 12 个缓存条目的配对诊断未观察到小指接触，不能据此推断 GPU 零接触。固定小指命令还会改变网络观察，不能直接当作物理贡献消融。抓取起点与整体奖励并未要求第五指充分参与；完整诊断和原始数据在 outputs/little_finger_audit.md 及相邻 JSON 文件。
+**四指方案扩维后，必须区分关节参与训练、发生接触和产生有效贡献。** 对 model_775.pt 的检查未发现 little J1 输入/输出屏蔽；其输出行 256 项 Adam 一阶、二阶动量非零（优化器 15520 步）。mjlab/CUDA play 配置、确定性 Actor、种子 73117，4 环境各 30 秒、20 Hz 采样、接触阈值 0.01 N：小指接触帧占比 5.54%，峰值法向力 2.302 N；little J1 负动作占 85.25%，下限命令占 69.33%。期间各环境重置 7/1/4/4 次，不是连续旋转验收。Mac 原生 12 个缓存条目的配对诊断未观察到小指接触，不能据此推断 GPU 零接触。固定小指命令还会改变网络观察，不能直接当作物理贡献消融。抓取起点与整体奖励并未要求第五指充分参与；完整诊断和原始数据在 outputs/little_finger_audit/。
+
+## 11. 项目结构重组（2026-12-31）
+
+- 顶层按运行平台划分：`common/`（跨平台）、`mac/`（原生 MuJoCo）、`pod/`（mjlab/CUDA）；原 `src/`、`utils/` 不再存在。手模型实现集中在 `model/hands/<代号>/`：`spec.py` 是手部共享常量的唯一来源（FINGERS、碰撞掩码、掌盒、立方体参数此前在 spec/entity/缓存工具三处重复），`entity.py` 依赖 mjlab 仅 Pod 可导入，常量从 spec 导入。
+- 手的选定走配置：`configs/embodiment.py` 的 `DEFAULT_EMBODIMENT="b2v4"`；任务注册、preview（`--embodiment`）、缓存工具都经 `hands.spec_module` / `hands.entity_module` 工厂取实现。新增手 = 新增 `model/hands/<代号>/` 子包 + 配置项，任务代码不改。
+- 目录与包名统一小写，手代号统一写作 `b2v4`（资产 `model/b2v4/`、实现 `model/hands/b2v4/`）；任务注册 ID 保留 `B2v4`。此前 B2_v4 / b2_v4 / b2v4 三种拼写并存。
+- **顶层包不能与 pip 依赖同名**：平台目录若叫 `mjlab/` 会遮蔽真正的 mjlab 库，故用 common/mac/pod。
+- Mac 导入安全有回归测试守护：导入 `hands.<代号>.spec` 不得带出 mjlab/torch。`packages.find` 因 `model/` 无 `__init__.py` 不会发现其子包，pyproject 必须显式列出包（`hands` 映射到 `model/hands`）。
+- 资产目录改名 `model/B2_v4` → `model/b2v4` 时，`.gitignore` 与 `.gitattributes` 里的路径规则必须同步改，否则资产会变成未跟踪可见状态。
