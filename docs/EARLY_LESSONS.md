@@ -257,3 +257,12 @@ Pod 同步等待上传授权，Linux 依赖安装与导入尚未验证；本地�
 - **pkill 自匹配又两次杀掉自己的检查命令**：模式文本出现在自己的 cmdline 里。bracket 技巧只防匹配、防不了 echo 触发词；更可靠的是先想清楚再写、或用 PID。
 - **/data 在本 Pod 是 overlay 可写层（df 证实），只防容器重启，不防 Pod 删除。** 防删除要靠外部拷贝：/data/GripRecover/{env,runs}（环境与检查点，5 分钟 rsync）+ Mac 定期 kubectl cp 拉取，双层。
 - 重建后 8 卡吞吐 32933 步/秒（冒烟瞬时）→ 稳态 ~12.5k 步/秒（约 10.5–13 秒/迭代），冒烟单迭代数字不代表稳态。
+
+## 13. 指代约定：pod 与共享盘（2026-12-31 起）
+
+自本文起，项目文档与对话中的 **"pod"** 与 **"共享盘"** 固定指代：
+
+- **pod** = `zhangxizhe-diffsynth-dc2d-worker-0`（节点 pm-dc2d，8×A800 当时全空闲）。容器内原无 `/workspace`（已创建）；系统 Python 为 miniconda 3.11；github HTTPS 直连不通（GnuTLS -110），代码经共享盘 bundle 中转 clone。
+- **共享盘** = `huangrui-bingxing`（HPFS 网络盘，PVC `isuite-hpfs-dataset-b10743944d07970ef620de01f9c8b911`），pod 内挂载于 `/mnt/huangrui-bingxing`，跨 pod/节点持久。盘根（wyp 系列 pod 的 `/data`）下 `mnt/` 存放团队个人目录（duanxuhao_bingxing、huangrui-bingxing、lincx_bingxing 等）。
+- 项目备份目录：`/mnt/huangrui-bingxing/GripRecover/`（已创建，含 `griprecover.bundle`）。
+- 旧训练 pod `henry-workstation-tmp-worker-0`（pm-dc2d0002）当天被回收两次已删除；其 `/data` 不是共享盘（模板无挂载），临时层内容随之丢失。检索共享盘挂载方时以 **PVC 为键**，挂载路径各 pod 不同，不可作检索条件。
