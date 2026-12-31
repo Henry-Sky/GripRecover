@@ -97,3 +97,39 @@ class NativePlayback:
         if np.linalg.norm(position - self.reference_position) > self.max_position_error:
             return "物块位置越界"
         return None
+
+
+def capture_state(model, data, fingers):
+    """把当前全状态转成 grasp-cache 预览 JSON 的 preview_state 字典。
+
+    键与 reset() 的读取约定一致：cube_pose_rel 为 palm 系（位置 + wxyz 四元数），
+    cube_lin_vel / cube_ang_vel 为世界系，四元数顺序 wxyz。
+    """
+    joint_names = [f"{finger}_J{joint}_joint" for finger in fingers for joint in range(1, 5)]
+    joints = np.array([model.joint(name).id for name in joint_names])
+    qadr = model.jnt_qposadr[joints]
+    vadr = model.jnt_dofadr[joints]
+    actuators = np.array([model.actuator(name).id for name in joint_names])
+    cube_joint = model.joint("cube_free").id
+    cube_qadr = int(model.jnt_qposadr[cube_joint])
+    cube_bid = int(model.jnt_bodyid[cube_joint])
+    palm = model.site("palm_frame").id
+    rotation = data.site_xmat[palm].reshape(3, 3)
+    palm_pos = data.site_xpos[palm]
+    palm_quat = np.empty(4)
+    mujoco.mju_mat2Quat(palm_quat, rotation.ravel())
+    cube_pos = data.qpos[cube_qadr : cube_qadr + 3]
+    cube_quat = data.qpos[cube_qadr + 3 : cube_qadr + 7].copy()
+    conj = palm_quat * np.array([1.0, -1.0, -1.0, -1.0])
+    rel_quat = np.empty(4)
+    mujoco.mju_mulQuat(rel_quat, conj, cube_quat)
+    vel = np.zeros(6)
+    mujoco.mj_objectVelocity(model, data, mujoco.mjtObj.mjOBJ_BODY, cube_bid, vel, 0)
+    return {
+        "joint_pos": data.qpos[qadr][None, :].copy(),
+        "joint_vel": data.qvel[vadr][None, :].copy(),
+        "cmd_targets": data.ctrl[actuators][None, :].copy(),
+        "cube_pose_rel": np.concatenate([rotation.T @ (cube_pos - palm_pos), rel_quat])[None, :],
+        "cube_lin_vel": vel[3:][None, :].copy(),
+        "cube_ang_vel": vel[0:3][None, :].copy(),
+    }

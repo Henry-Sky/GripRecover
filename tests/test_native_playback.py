@@ -75,3 +75,25 @@ def test_policy_resumes_from_manual_target_instead_of_old_command():
     replay.step()
     np.testing.assert_allclose(replay.target, 0.3)
     np.testing.assert_allclose(replay.command_history[-1], 0.3)
+
+
+def test_capture_state_roundtrips_through_playback():
+    """capture_state 保存的状态经 NativePlayback 恢复后必须还原同一世界状态。"""
+    import mujoco
+
+    from mac.native_playback import capture_state
+
+    model, data = compile_scene(build_spec())
+    mujoco.mj_forward(model, data)
+    state = capture_state(model, data, FINGERS)
+    assert state["joint_pos"].shape == (1, 20)
+    assert state["cmd_targets"].shape == (1, 20)
+    assert state["cube_pose_rel"].shape == (1, 7)
+    world_pos = data.qpos[-7:-4].copy()
+    world_quat = data.qpos[-4:].copy()
+    cache = dict(state)
+    replay = NativePlayback(model, data, cache, lambda obs: np.zeros(20), fingers=FINGERS)
+    np.testing.assert_allclose(replay.data.qpos[replay.cube_qadr : replay.cube_qadr + 3], world_pos, atol=1e-9)
+    restored_quat = replay.data.qpos[replay.cube_qadr + 3 : replay.cube_qadr + 7]
+    dot = abs(float(np.dot(world_quat, restored_quat)))
+    assert dot == pytest.approx(1.0, abs=1e-9)

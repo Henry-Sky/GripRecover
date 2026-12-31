@@ -266,10 +266,60 @@ def preview_scene(args: argparse.Namespace, spec_mod) -> int:
         DEFAULT_DUMP_PATH.write_text(spec.to_xml())
         print(f"已导出: {DEFAULT_DUMP_PATH}")
 
-    if not args.no_view:
-        from mujoco import viewer  # 子模块需显式导入
+    if args.no_view:
+        return 0
+    from queue import SimpleQueue
+    import json
+    import time
+    from mac.native_playback import capture_state
+    from mujoco import viewer
 
-        viewer.launch(model=model, data=data)
+    save_path = REPO_ROOT / "configs" / f"{spec_mod.HAND_NAME}_manual_initial.json"
+    paused = False
+    help_text = ("拖拽旋转视角，双击物块选中后可拖动施力；Control 滑条发关节目标（暂停时改动在恢复后生效）| "
+                 "R 复位到关键帧并重新沉降 | 空格 暂停/继续物理 | S 保存当前状态为初始化配置 | H 帮助")
+    print(help_text)
+    events = SimpleQueue()
+    with viewer.launch_passive(model, data, key_callback=events.put) as v:
+        deadline = time.monotonic()
+        while v.is_running():
+            while not events.empty():
+                key = events.get()
+                if key in (ord("R"), ord("r")):
+                    mujoco.mj_resetDataKeyframe(model, data, key_id)
+                    mujoco.mj_forward(model, data)
+                    for _ in range(args.settle):
+                        mujoco.mj_step(model, data)
+                    paused = False
+                    print(f"已复位到关键帧 '{args.pose}' 并沉降 {args.settle} 步")
+                elif key == 32:
+                    paused = not paused
+                    print("物理已暂停（摆姿态后按 S 保存）" if paused else "物理继续")
+                elif key in (ord("S"), ord("s")):
+                    try:
+                        state = {k: v.tolist() for k, v in
+                                 capture_state(model, data, spec_mod.FINGERS).items()}
+                        state["cube_size"] = [spec_mod.CUBE_HALF_SIZE]
+                        state["physics_timestep"] = [float(model.opt.timestep)]
+                        state["seeds"] = [0]
+                        payload = {
+                            "description": f"手动配置的 {spec_mod.HAND_NAME} 初始化姿态（preview 场景 S 键保存）",
+                            "joint_order": "thumb,index,middle,ring,little; each J1..J4",
+                            "preview_state": state,
+                        }
+                        save_path.parent.mkdir(parents=True, exist_ok=True)
+                        save_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
+                        print(f"已保存当前状态 -> {save_path.relative_to(REPO_ROOT)}"
+                              f"（回放：--grasp-config {save_path.name}）")
+                    except Exception as error:  # 保存失败不关闭查看器
+                        print(f"保存失败: {error}")
+                elif key in (ord("H"), ord("h")):
+                    print(help_text)
+            if not paused:
+                mujoco.mj_step(model, data)
+            deadline += model.opt.timestep
+            v.sync()
+            time.sleep(max(0.0, deadline - time.monotonic()))
     return 0
 
 
