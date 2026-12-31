@@ -17,7 +17,8 @@ import sys
 import threading
 
 POD_PORT = int(os.environ.get("POD_PORT", "18890"))
-MAC_PORT = int(os.environ.get("MAC_PROXY_PORT", "65489"))
+MAC_PORT = int(os.environ.get("MAC_PROXY_PORT", "7897"))
+POD_NAME = os.environ.get("POD_NAME", "zhangxizhe-diffsynth-dc2d-worker-0")
 
 remote = r'''
 import socket,threading,sys,json,base64,os,traceback
@@ -61,7 +62,7 @@ serve()
 
 p = subprocess.Popen(
     ["kubectl", "--context", "icce-大模型-internal", "-n", "world-model",
-     "exec", "-i", "henry-workstation-tmp-worker-0", "-c", "pytorch",
+     "exec", "-i", POD_NAME,
      "--", "python3", "-u", "-c", remote],
     stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1,
 )
@@ -88,7 +89,7 @@ def pump(s, i):
     emit({"id": i, "type": "close"})
 
 
-print(f"MAC_BRIDGE pid={os.getpid()} -> clash 127.0.0.1:{MAC_PORT}, pod port {POD_PORT}", flush=True)
+print(f"MAC_BRIDGE pid={os.getpid()} pod={POD_NAME} -> clash 127.0.0.1:{MAC_PORT}, pod port {POD_PORT}", flush=True)
 for line in p.stdout:
     m = json.loads(line)
     i = m["id"]
