@@ -3,6 +3,8 @@
 from importlib import metadata, util
 from pathlib import Path
 import hashlib
+import subprocess
+import sys
 import tomllib
 
 from packaging.requirements import Requirement
@@ -39,7 +41,7 @@ def test_original_model_assets_are_unchanged():
         "kinematics.urdf": "56e19e7cef0787ccdbed1e10b39e15dbe6449d6ad009cc3629200f33edd638a8",
     }
     for name, digest in expected.items():
-        assert hashlib.sha256((ROOT / "model/B2_v4" / name).read_bytes()).hexdigest() == digest
+        assert hashlib.sha256((ROOT / "model/b2v4" / name).read_bytes()).hexdigest() == digest
 
 
 def test_discovery_returns_only_project_tasks():
@@ -60,3 +62,13 @@ def test_recorded_config_loader_does_not_execute_python_tags(tmp_path):
     )
     loaded = load_run_env(tmp_path)
     assert loaded == {"callback": "name:os.system", "sequence": [1, 2]}
+
+
+def test_hand_spec_import_keeps_mac_gpu_free():
+    """hands.<name>.spec 必须可在 Mac 导入，且不得拖入 mjlab/torch。"""
+    code = (
+        "import sys, hands, hands.b2v4.spec;"
+        "assert 'mjlab' not in sys.modules, 'spec 不得导入 mjlab';"
+        "assert 'torch' not in sys.modules, 'spec 不得导入 torch'"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)

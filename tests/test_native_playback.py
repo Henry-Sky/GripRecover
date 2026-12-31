@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from mac.b2_v4.spec import build_spec, compile_scene
+from hands.b2v4.spec import FINGERS, build_spec, compile_scene
 from mac.native_playback import NativePlayback
 
 
@@ -17,7 +17,7 @@ def make_replay(**kwargs):
         "cube_lin_vel": np.zeros((1, 3)),
         "cube_ang_vel": np.zeros((1, 3)),
     }
-    return NativePlayback(model, data, cache, lambda obs: np.zeros(20), **kwargs)
+    return NativePlayback(model, data, cache, lambda obs: np.zeros(20), fingers=FINGERS, **kwargs)
 
 
 def test_control_period_uses_actual_physics_timestep():

@@ -26,7 +26,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 import numpy as np  # noqa: E402
 
 import mujoco  # noqa: E402
-from mac.b2_v4.spec import build_spec, compile_scene  # noqa: E402
+from configs.embodiment import DEFAULT_EMBODIMENT  # noqa: E402
+from hands import spec_module  # noqa: E402
 
 # GUIDE 5.7 固定闭合目标（弧度，thumb→little J1..J4）
 CLOSURE_TARGETS = np.array([
@@ -49,7 +50,6 @@ GRASP_FORCE = 0.01   # N，每指法向接触阈值
 GRASP_FINGERS = 2    # 至少接触的手指数
 SETTLE_HOLD = 0.5    # s，连续满足时长
 DT = 0.001
-FINGERS = ("thumb", "index", "middle", "ring", "little")
 
 # 审计（GUIDE 5.8）
 AUDIT_SECONDS = 30
@@ -71,14 +71,18 @@ def quat_tilt(q: np.ndarray) -> float:
 
 
 class HandScene:
-    def __init__(self) -> None:
-        spec = build_spec()
-        self.model, self.data = compile_scene(spec)
+    def __init__(self, embodiment: str = DEFAULT_EMBODIMENT) -> None:
+        self.spec_mod = spec_module(embodiment)
+        self.fingers = self.spec_mod.FINGERS
+        if len(CLOSURE_TARGETS) != 4 * len(self.fingers):
+            raise ValueError("闭合目标表与手的关节数不一致（每指 4 关节）")
+        spec = self.spec_mod.build_spec()
+        self.model, self.data = self.spec_mod.compile_scene(spec)
         self.cube_bid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "cube")
         self.cube_geom = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_GEOM, "cube_geom")
         self.contact_geoms = {
             mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_GEOM, f"{f}_contact_{s}"): f
-            for f in FINGERS for s in (2, 3, 4)
+            for f in self.fingers for s in (2, 3, 4)
         }
         self.base_mass = float(self.model.body_mass[self.cube_bid])
         self.base_friction = self.model.geom_friction[self.cube_geom].copy()
@@ -209,13 +213,15 @@ class HandScene:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--out", default=str(REPO_ROOT / "data/grasp/b2v4_grasp.npz"))
+    parser.add_argument("--embodiment", default=DEFAULT_EMBODIMENT,
+                        help="手部代号，实现位于 model/hands/<代号>/")
+    parser.add_argument("--out", default=None, help="输出 npz（默认 data/grasp/<代号>_grasp.npz）")
     parser.add_argument("--seeds", type=int, default=57000)
     parser.add_argument("--count", type=int, default=100)
     parser.add_argument("--audit", action="store_true")
     args = parser.parse_args()
 
-    scene = HandScene()
+    scene = HandScene(args.embodiment)
     entries, failures = [], []
     for i in range(args.count):
         seed = args.seeds + i
@@ -229,7 +235,7 @@ def main() -> int:
         print("没有任何条目生成，退出")
         return 1
 
-    out = Path(args.out)
+    out = Path(args.out or REPO_ROOT / "data/grasp" / f"{args.embodiment}_grasp.npz")
     out.parent.mkdir(parents=True, exist_ok=True)
     np.savez(
         out,

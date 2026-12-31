@@ -3,7 +3,7 @@
 两种模式：
 
 1. 场景预览（默认，不给 --checkpoint-file）：把 docs/GUIDE.md 第 5 节定义的
-   B2_v4 + 立方体场景程序化组装出来（mac/b2_v4/spec.py：手腕摆位、
+   B2_v4 + 立方体场景程序化组装出来（model/hands/b2v4/spec.py：手腕摆位、
    双掌部碰撞盒、palm_frame 坐标系、碰撞掩码、地面灯光相机、25 mm/35 g
    立方体、home/pregrasp 关键帧），编译沉降后启动 MuJoCo 交互查看器。
    Mac 即可运行，不需要 mjlab/GPU。
@@ -26,7 +26,7 @@
                               Mac 可用 --grasp-config 指定回放初值。
     --pose {home,pregrasp}    场景模式起始关键帧。均为占位姿态，正式抓取位由 P1 抓取缓存提供。
     --settle N                场景模式：启动查看器前先步进 N 个 1 ms 物理步（默认 1500；0 直接打开）。
-    --dump                    场景模式：把派生 MJCF 导出到 outputs/preview_cube_yaw.xml；
+    --dump                    场景模式：把派生 MJCF 导出到 outputs/preview/preview_cube_yaw.xml；
                               网格写成绝对路径，dump 文件可被 mujoco.viewer 独立打开。
     --no-view                 场景模式：不打开查看器，只组装、编译并打印检查信息（无窗口验证用）。
 
@@ -42,14 +42,14 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-# 兼容 editable 安装未包含新增 robots 包的情况（uv sync 重装后可去掉）
 
 import numpy as np  # noqa: E402
 
 import mujoco  # noqa: E402
-from mac.b2_v4.spec import build_spec, compile_scene  # noqa: E402
+from configs.embodiment import DEFAULT_EMBODIMENT  # noqa: E402
+from hands import spec_module  # noqa: E402
 
-DEFAULT_DUMP_PATH = REPO_ROOT / "outputs" / "preview_cube_yaw.xml"
+DEFAULT_DUMP_PATH = REPO_ROOT / "outputs" / "preview" / "preview_cube_yaw.xml"
 DEFAULT_TASK = "Mjlab-B2v4-Cube-Yaw"
 
 
@@ -60,6 +60,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--grasp-cache", "--grasp-config", dest="grasp_cache", type=Path, default=None,
                         help="本地抓取初值 JSON/npz；可单独预览或与 --checkpoint-file 一起回放")
+    parser.add_argument("--embodiment", default=DEFAULT_EMBODIMENT,
+                        help="手部代号，实现位于 model/hands/<代号>/；默认取 configs.embodiment")
     parser.add_argument("--checkpoint-file", type=str, default=None,
                         help=f"PPO 检查点路径；给出即回放 {DEFAULT_TASK} 训练结果（Mac / Linux）")
     parser.add_argument("--pose", choices=("home", "pregrasp"), default="pregrasp",
@@ -72,11 +74,11 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def play_checkpoint(checkpoint: str, grasp_cache: Path | None = None, *,
+def play_checkpoint(checkpoint: str, grasp_cache: Path | None = None, *, spec_mod,
                     no_view: bool = False, settle_steps: int = 1500) -> int:
     """策略回放模式。Mac：原生 MuJoCo + 临时 torch 复刻训练契约；Linux：mjlab 管线。"""
     if sys.platform != "linux":
-        return _play_mac_native(checkpoint, grasp_cache,
+        return _play_mac_native(checkpoint, grasp_cache, spec_mod=spec_mod,
                                 no_view=no_view, settle_steps=settle_steps)
     if grasp_cache is not None:
         raise SystemExit("--grasp-config 与权重一起回放目前仅支持本地原生 MuJoCo")
@@ -104,7 +106,7 @@ def _ensure_torch() -> None:
                       *sys.argv[1:]], env)
 
 
-def _play_mac_native(checkpoint: str, grasp_cache: Path | None = None, *,
+def _play_mac_native(checkpoint: str, grasp_cache: Path | None = None, *, spec_mod,
                      no_view: bool = False, settle_steps: int = 1500) -> int:
     """Mac 原生回放：复刻训练观察（关节角+命令 10 帧历史）与动作契约（±1/24 累计增量）。
 
@@ -134,17 +136,18 @@ def _play_mac_native(checkpoint: str, grasp_cache: Path | None = None, *,
         return elu_actor_mean(obs, w, b, norm_mean, norm_std)
 
     return view_native_grasp(grasp_cache if grasp_cache is not None else
-                             REPO_ROOT / "data/grasp/b2v4_grasp.npz", actor,
+                             REPO_ROOT / "data/grasp" / f"{spec_mod.HAND_NAME}_grasp.npz",
+                             actor, spec_mod=spec_mod,
                              no_view=no_view, settle_steps=settle_steps)
 
 
-def view_native_grasp(cache_path, actor, *, no_view=False, settle_steps=1500):
+def view_native_grasp(cache_path, actor, *, spec_mod, no_view=False, settle_steps=1500):
     from queue import SimpleQueue
     import time
     from mac.native_playback import NativePlayback
     from mujoco import viewer
 
-    spec = build_spec()
+    spec = spec_mod.build_spec()
     if Path(cache_path).suffix == ".json":
         import json
         initial = json.loads(Path(cache_path).read_text())["preview_state"]
@@ -154,8 +157,8 @@ def view_native_grasp(cache_path, actor, *, no_view=False, settle_steps=1500):
             cache = {key: source[key].copy() for key in source.files}
     if "physics_timestep" in cache:
         spec.option.timestep = float(cache["physics_timestep"][0])
-    model, data = compile_scene(spec)
-    replay = NativePlayback(model, data, cache, actor)
+    model, data = spec_mod.compile_scene(spec)
+    replay = NativePlayback(model, data, cache, actor, fingers=spec_mod.FINGERS)
     if no_view:
         for _ in range(max(0, round(settle_steps / replay.substeps))):
             replay.step()
@@ -230,11 +233,11 @@ def cube_contacts(model: mujoco.MjModel, data: mujoco.MjData) -> list[tuple[str,
     return pairs
 
 
-def preview_scene(args: argparse.Namespace) -> int:
-    spec = build_spec()
+def preview_scene(args: argparse.Namespace, spec_mod) -> int:
+    spec = spec_mod.build_spec()
     if args.dump:
-        spec.meshdir = str(REPO_ROOT / "model" / "B2_v4")  # 绝对路径，dump 可独立打开
-    model, data = compile_scene(spec)
+        spec.meshdir = str(spec_mod.MODEL_DIR)  # 绝对路径，dump 可独立打开
+    model, data = spec_mod.compile_scene(spec)
 
     key_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_KEY, args.pose)
     if key_id < 0:
@@ -281,13 +284,14 @@ def main() -> int:
         os.execve(executable,
                   [executable, str(Path(__file__).resolve()), *sys.argv[1:]],
                   {**os.environ, "_PREVIEW_MP": "1"})
+    spec_mod = spec_module(args.embodiment)
     if args.checkpoint_file:
-        return play_checkpoint(args.checkpoint_file, args.grasp_cache,
+        return play_checkpoint(args.checkpoint_file, args.grasp_cache, spec_mod=spec_mod,
                                no_view=args.no_view, settle_steps=args.settle)
     if args.grasp_cache is not None:
-        return view_native_grasp(args.grasp_cache, lambda obs: np.zeros(20),
-                                 no_view=args.no_view, settle_steps=args.settle)
-    return preview_scene(args)
+        return view_native_grasp(args.grasp_cache, lambda obs: np.zeros(4 * len(spec_mod.FINGERS)),
+                                 spec_mod=spec_mod, no_view=args.no_view, settle_steps=args.settle)
+    return preview_scene(args, spec_mod)
 
 
 if __name__ == "__main__":

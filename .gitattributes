@@ -1,6 +1,6 @@
 # Preserve the original model bytes, including their CRLF line endings.
-model/B2_v4/** -text -whitespace
-model/B2_v4/meshes/** binary
+model/b2v4/** -text -whitespace
+model/b2v4/meshes/** binary
 
 # Keep authored source and project metadata consistent across platforms.
 *.py text eol=lf

@@ -12,8 +12,11 @@ else:
     from mjlab.tasks.registry import register_mjlab_task
 
     from configs.cube_yaw import make_cube_yaw_env_cfg
+    from configs.embodiment import DEFAULT_EMBODIMENT
     from configs.ppo import cube_yaw_ppo_cfg
-    from pod.b2_v4.entity import b2v4_cube_cfg, b2v4_robot_cfg
+    from hands import entity_module
+
+    _entity = entity_module(DEFAULT_EMBODIMENT)
 
     GRASP_CACHE = Path(__file__).resolve().parents[1] / "data" / "grasp" / "b2v4_grasp.npz"
     # P1 物理预检按实际接触峰值修正（GUIDE 5.6：不得照搬 55/600）
@@ -25,8 +28,8 @@ else:
                 f"抓取缓存不存在: {GRASP_CACHE}。先生成: uv run python scripts/generate_grasp_cache.py --count 100 --audit"
             )
         return make_cube_yaw_env_cfg(
-            robot_cfg=b2v4_robot_cfg(),
-            cube_cfg=b2v4_cube_cfg(),
+            robot_cfg=_entity.robot_cfg(),
+            cube_cfg=_entity.object_cfg(),
             grasp_cache_file=str(GRASP_CACHE),
             palm_body_name="palm",
             palm_center_geom_expr="palm_collision_.*",

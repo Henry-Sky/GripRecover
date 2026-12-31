@@ -1,6 +1,6 @@
 """B2_v4 实体适配与 Cube Yaw 场景的程序化组装（P1 spec_fn 的原生 MuJoCo 版）。
 
-按 docs/GUIDE.md 第 5 节，把哈希锁定的 `model/B2_v4/teleop.xml` 读入
+按 docs/GUIDE.md 第 5 节，把哈希锁定的 `model/b2v4/teleop.xml` 读入
 `mujoco.MjSpec` 在内存中派生，不修改、不回写原始资产（CONSTRAINTS.md 第 51 行）：
 
 - 手腕摆位：`base_link` 置于世界 (0, 0, 0.2) m，四元数 (w,x,y,z)=(0,0,0.7071,0.7071)，掌心朝上；
@@ -15,7 +15,7 @@
 接入 mjlab 时由 `IdealPdActuatorCfg` 重定义（GUIDE 5.3），届时在加载方删除。
 
 用法（另见 scripts/preview.py）：
-    from mac.b2_v4.spec import build_spec, compile_scene
+    from hands.b2v4.spec import build_spec, compile_scene
     spec = build_spec()
     model, data = compile_scene(spec)
 """
@@ -28,7 +28,8 @@ from pathlib import Path
 
 # 资产与文件位置
 MODEL_XML = "teleop.xml"
-MODEL_DIR = Path(__file__).resolve().parents[2] / "model" / "B2_v4"
+HAND_NAME = Path(__file__).resolve().parents[0].name
+MODEL_DIR = Path(__file__).resolve().parents[2] / HAND_NAME
 
 # GUIDE 5.5：手腕摆位与掌部坐标系
 HAND_POS = (0.0, 0.0, 0.2)

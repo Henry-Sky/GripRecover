@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """B2_v4 与立方体的 mjlab EntityCfg 构建（Linux/mjlab 侧，P1）。
 
-派生规则与 mac/b2_v4/spec.py（Mac 预览版）一致：读哈希锁定的
+派生规则与 model/hands/b2v4/spec.py（Mac 预览版）一致：读哈希锁定的
 teleop.xml，删自带位置执行器（改由 IdealPdActuatorCfg 逐关节定义，GUIDE 5.3），
 补掌部双碰撞盒与 palm_frame 坐标系，指胶囊 conaffinity 补 32|64（GUIDE 5.4）。
 手腕世界摆位由 EntityCfg.init_state 承担（GUIDE 5.5：pos=(0,0,0.2)，
@@ -13,33 +13,27 @@ from __future__ import annotations
 import mujoco
 from mjlab.actuator import IdealPdActuatorCfg
 from mjlab.entity import EntityArticulationInfoCfg, EntityCfg
-from pathlib import Path
 
-MODEL_DIR = Path(__file__).resolve().parents[3] / "model" / "B2_v4"
+from hands.b2v4.spec import (
+    CAPSULE_CONAFFINITY_EXTRA,
+    CUBE_HALF_SIZE,
+    CUBE_MASS,
+    FINGERS,
+    FRICTION,
+    MASK_OBJECT_CONAFFINITY as CUBE_CONAFFINITY,
+    MASK_OBJECT_CONTYPE as CUBE_CONTYPE,
+    MASK_PALM_CONAFFINITY as PALM_CONAFFINITY,
+    MASK_PALM_CONTYPE as PALM_CONTYPE,
+    MODEL_DIR,
+    PALM_BOXES,
+)
 
 # GUIDE 5.3 资产执行器值：kp=0.35, kv=0.012, ±0.5 N·m
 KP, KV, EFFORT = 0.35, 0.012, 0.5
-FINGERS = ("thumb", "index", "middle", "ring", "little")
-
-# GUIDE 5.4 碰撞掩码
-PALM_CONTYPE, PALM_CONAFFINITY = 64, 63
-CAPSULE_CONAFFINITY_EXTRA = 32 | 64  # 物体(32)与掌部(64)位
-CUBE_CONTYPE, CUBE_CONAFFINITY = 32, 223
-
-# GUIDE 5.4 掌部碰撞盒（base_link 局部 pos / 半尺寸，m）
-PALM_BOXES = (
-    ("palm_collision_main", (0.0, 0.0, 0.0085), (0.044, 0.018, 0.0335)),
-    ("palm_collision_root", (0.0, -0.003, -0.0335), (0.044, 0.015, 0.0085)),
-)
-FRICTION = (0.65, 0.01, 0.001)
 SQ2 = float(0.5**0.5)
 
-# GUIDE 5.6 立方体：半边长 25 mm、35 g
-CUBE_HALF_SIZE = 0.025
-CUBE_MASS = 0.035
 
-
-def get_b2v4_spec() -> mujoco.MjSpec:
+def get_hand_spec() -> mujoco.MjSpec:
     """零参 spec_fn：每次调用返回派生后的新鲜 spec。"""
     spec = mujoco.MjSpec.from_file(str(MODEL_DIR / "teleop.xml"))
 
@@ -86,19 +80,19 @@ JOINT_ACTUATORS = tuple(
 )
 
 
-def b2v4_robot_cfg() -> EntityCfg:
+def robot_cfg() -> EntityCfg:
     return EntityCfg(
         init_state=EntityCfg.InitialStateCfg(
             pos=(0.0, 0.0, 0.2),
             rot=(0.0, 0.0, SQ2, SQ2),
             joint_vel={".*": 0.0},
         ),
-        spec_fn=get_b2v4_spec,
+        spec_fn=get_hand_spec,
         articulation=EntityArticulationInfoCfg(actuators=JOINT_ACTUATORS),
     )
 
 
-def get_cube_spec() -> mujoco.MjSpec:
+def get_object_spec() -> mujoco.MjSpec:
     spec = mujoco.MjSpec()
     body = spec.worldbody.add_body(name="cube")
     body.add_freejoint()
@@ -116,8 +110,8 @@ def get_cube_spec() -> mujoco.MjSpec:
     return spec
 
 
-def b2v4_cube_cfg() -> EntityCfg:
+def object_cfg() -> EntityCfg:
     return EntityCfg(
         init_state=EntityCfg.InitialStateCfg(pos=(0.0, 0.0, 0.28)),
-        spec_fn=get_cube_spec,
+        spec_fn=get_object_spec,
     )

@@ -5,8 +5,6 @@ from __future__ import annotations
 import mujoco
 import numpy as np
 
-from mac.b2_v4.spec import FINGERS
-
 
 class NativePlayback:
     def __init__(
@@ -16,6 +14,7 @@ class NativePlayback:
         cache,
         actor,
         *,
+        fingers,
         control_period=0.05,
         minimum_height=0.14,
         max_position_error=0.08,
@@ -27,7 +26,7 @@ class NativePlayback:
         self.substeps = round(control_period / model.opt.timestep)
         if self.substeps < 1 or not np.isclose(self.substeps * model.opt.timestep, control_period):
             raise ValueError("Control period must be an integer number of physics steps")
-        names = [f"{finger}_J{joint}_joint" for finger in FINGERS for joint in range(1, 5)]
+        names = [f"{finger}_J{joint}_joint" for finger in fingers for joint in range(1, 5)]
         self.joints = np.array([model.joint(name).id for name in names])
         self.qadr = model.jnt_qposadr[self.joints]
         self.vadr = model.jnt_dofadr[self.joints]
