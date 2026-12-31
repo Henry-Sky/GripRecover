@@ -1,0 +1,4 @@
+{
+  "description": "手模型代号选择；实现位于 model/config/<代号>/，资产位于 model/asset/<代号>/",
+  "default_embodiment": "b2v4"
+}

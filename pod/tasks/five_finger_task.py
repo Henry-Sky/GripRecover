@@ -6,11 +6,11 @@ import sys
 if sys.platform == "linux":
     from mjlab.tasks.registry import register_mjlab_task
     from pod.tasks.cube_yaw.cfg import make_cube_yaw_env_cfg
-    from configs.embodiment import DEFAULT_EMBODIMENT
+    from common.embodiment import default_embodiment
     from pod.runners.ppo_cfg import cube_yaw_ppo_cfg
     from hands import entity_module
 
-    _entity = entity_module(DEFAULT_EMBODIMENT)
+    _entity = entity_module(default_embodiment())
 
     INITIAL = Path(__file__).resolve().parents[2] / "configs" / "five_finger_initial.json"
     EXPERIMENT = "b2v4_yaw_five_finger_v1"

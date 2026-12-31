@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_editable_layout_and_project_metadata():
     assert metadata.version("griprecover") == "0.1.0"
-    for name in ("common", "mac", "pod.tasks.cube_yaw", "configs"):
+    for name in ("common", "mac", "hands.b2v4.spec", "pod.runners"):
         assert util.find_spec(name) is not None
 
 

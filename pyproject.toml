@@ -51,7 +51,6 @@ common = "common"
 mac = "mac"
 pod = "pod"
 hands = "model/config"
-configs = "configs"
 
 [tool.setuptools]
 packages = [
@@ -65,7 +64,6 @@ packages = [
   "pod.tasks.cube_yaw.mdp",
   "hands",
   "hands.b2v4",
-  "configs",
 ]
 
 [tool.pytest.ini_options]

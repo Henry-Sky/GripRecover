@@ -46,7 +46,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 import numpy as np  # noqa: E402
 
 import mujoco  # noqa: E402
-from configs.embodiment import DEFAULT_EMBODIMENT  # noqa: E402
+from common.embodiment import default_embodiment  # noqa: E402
 from hands import spec_module  # noqa: E402
 
 DEFAULT_DUMP_PATH = REPO_ROOT / "outputs" / "preview" / "preview_cube_yaw.xml"
@@ -60,7 +60,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--grasp-cache", "--grasp-config", dest="grasp_cache", type=Path, default=None,
                         help="本地抓取初值 JSON/npz；可单独预览或与 --checkpoint-file 一起回放")
-    parser.add_argument("--embodiment", default=DEFAULT_EMBODIMENT,
+    parser.add_argument("--embodiment", default=default_embodiment(),
                         help="手部代号，实现位于 model/hands/<代号>/；默认取 configs.embodiment")
     parser.add_argument("--checkpoint-file", type=str, default=None,
                         help=f"PPO 检查点路径；给出即回放 {DEFAULT_TASK} 训练结果（Mac / Linux）")

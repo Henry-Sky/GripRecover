@@ -24,7 +24,7 @@ README 提供项目入口；具体参数和验收以指导、约束为准。新�
 
 ## 目录职责与约束
 
-项目根目录就是 GripRecover。核心代码按运行平台组织：跨平台通用在 `common/`，macOS 原生在 `mac/`，Pod GPU 栈在 `pod/`；手模型实现集中在 `model/config/<代号>/`，由 `configs/embodiment.py` 选择。下表包含当前已有目录和后续规划；按当前阶段需要增加文件，不提前实现后续模块。
+项目根目录就是 GripRecover。核心代码按运行平台组织：跨平台通用在 `common/`，macOS 原生在 `mac/`，Pod GPU 栈在 `pod/`；手模型实现集中在 `model/config/<代号>/`，由 `configs/embodiment.json` 选择。下表包含当前已有目录和后续规划；按当前阶段需要增加文件，不提前实现后续模块。
 
 各目录必要时可根据功能划分子目录，保持职责清晰；按实际需要增加层级，避免重复实现和无用的空目录。
 

@@ -26,7 +26,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 import numpy as np  # noqa: E402
 
 import mujoco  # noqa: E402
-from configs.embodiment import DEFAULT_EMBODIMENT  # noqa: E402
+from common.embodiment import default_embodiment  # noqa: E402
 from hands import spec_module  # noqa: E402
 
 # GUIDE 5.7 固定闭合目标（弧度，thumb→little J1..J4）
@@ -71,8 +71,8 @@ def quat_tilt(q: np.ndarray) -> float:
 
 
 class HandScene:
-    def __init__(self, embodiment: str = DEFAULT_EMBODIMENT) -> None:
-        self.spec_mod = spec_module(embodiment)
+    def __init__(self, embodiment: str | None = None) -> None:
+        self.spec_mod = spec_module(embodiment or default_embodiment())
         self.fingers = self.spec_mod.FINGERS
         if len(CLOSURE_TARGETS) != 4 * len(self.fingers):
             raise ValueError("闭合目标表与手的关节数不一致（每指 4 关节）")
@@ -213,7 +213,7 @@ class HandScene:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--embodiment", default=DEFAULT_EMBODIMENT,
+    parser.add_argument("--embodiment", default=default_embodiment(),
                         help="手部代号，实现位于 model/hands/<代号>/")
     parser.add_argument("--out", default=None, help="输出 npz（默认 data/grasp/<代号>_grasp.npz）")
     parser.add_argument("--seeds", type=int, default=57000)

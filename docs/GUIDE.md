@@ -34,7 +34,7 @@
 - `tasks/hand_cube/config/leap_left_custom/rl_cfg.py` 的 Yaw PPO 配方。
 - `scripts/train.py`、`play.py`、`list_envs.py`、`scripts/eval/eval_yaw.py` 的通用入口与评估逻辑，以及验证驱动 `tests/verify.sh`。
 
-复制后按第 7 节的平台目录整理模块和导入，数据配置与 embodiment 选择归入根目录 `configs/`，配置工厂（环境装配、随机化、PPO 配方、任务注册）归入 `pod/`，通用工具归入 `common/`，平台专属实现按运行平台归入 `mac/` 或 `pod/`，去掉无关任务和 LEAP 专属模块依赖。SO(3)、指尖旋转、实测齿轮伺服、真机视觉配方和 LEAP 检查点不进入首版。世界模型在 P4 才复制其需要的通用训练模块。
+复制后按第 7 节的平台目录整理模块和导入，数据配置为纯 JSON，归入根目录 `configs/`（embodiment 代号选择、实验初值），由 `common/embodiment.py` 读取；配置工厂（环境装配、随机化、PPO 配方、任务注册）归入 `pod/`，通用工具归入 `common/`，平台专属实现按运行平台归入 `mac/` 或 `pod/`，去掉无关任务和 LEAP 专属模块依赖。SO(3)、指尖旋转、实测齿轮伺服、真机视觉配方和 LEAP 检查点不进入首版。世界模型在 P4 才复制其需要的通用训练模块。
 
 ### 3.2 固定依赖栈
 
@@ -291,7 +291,7 @@ B0/B1 的 Actor 使用相同 400 维本体感觉历史。B2 显式增加当前�
 
 ## 7. 工程结构
 
-项目根目录就是 GripRecover。核心代码按运行平台划分顶层包：跨平台通用在 `common/`，macOS 原生 MuJoCo 在 `mac/`，Ubuntu Pod 的 mjlab/CUDA 栈在 `pod/`。手模型（embodiment）实现统一放 `model/config/<代号>/`，由 `configs/embodiment.py` 按代号选择，目录结构与任务代码不出现具体手名。平台边界是硬规则：`common/`、`mac/` 与 `hands.<代号>.spec` 不得 import mjlab、torch 等 GPU 栈；`pod/` 与 `hands.<代号>.entity` 不得被 macOS 代码导入（有回归测试守护）。
+项目根目录就是 GripRecover。核心代码按运行平台划分顶层包：跨平台通用在 `common/`，macOS 原生 MuJoCo 在 `mac/`，Ubuntu Pod 的 mjlab/CUDA 栈在 `pod/`。手模型（embodiment）实现统一放 `model/config/<代号>/`，由 `configs/embodiment.json` 按代号选择，目录结构与任务代码不出现具体手名。平台边界是硬规则：`common/`、`mac/` 与 `hands.<代号>.spec` 不得 import mjlab、torch 等 GPU 栈；`pod/` 与 `hands.<代号>.entity` 不得被 macOS 代码导入（有回归测试守护）。
 
 各目录必要时可根据功能划分子目录，保持职责清晰；按实际需要增加层级，避免重复实现和无用的空目录。目录与包名统一小写；灵巧手代号在目录名中统一写作小写 `b2v4`（`model/asset/b2v4/` 资产、`model/config/b2v4/` 实现），任务注册 ID 保持 `B2v4`。
 
@@ -311,7 +311,7 @@ GripRecover/
 │   ├── mdp/                增量动作与通用事件
 │   ├── tasks/cube_yaw/     环境 mdp 与配置工厂：cfg.py（环境装配）、randomization.py、*_task.py（任务注册）
 │   └── runners/            ppo_train、ppo_play、yaw_eval、ppo_cfg（PPO 配方）、agent_cfg、NaN 保护
-├── configs/                纯数据配置：embodiment 代号选择、实验初值 JSON
+├── configs/                纯数据配置（仅 JSON）：embodiment.json 代号选择、实验初值
 ├── scripts/                train.py、play.py、preview.py、list_envs.py、eval/、pod/ 运维脚本；P4 再加 wm/
 ├── tests/                  所有测试与验证代码及 verify.sh 驱动，pytest 统一执行
 ├── data/                   抓取缓存与数据，不入库
@@ -320,7 +320,7 @@ GripRecover/
 └── outputs/                评估与渲染，不入库
 ```
 
-新增手模型 = 在 `model/config/<代号>/` 增加 spec.py 与 entity.py，并在 `configs/embodiment.py` 或任务配置中选择代号；任务代码通过 `hands.spec_module(name)` / `hands.entity_module(name)` 工厂访问，不直接 import 具体手模块。
+新增手模型 = 在 `model/config/<代号>/` 增加 spec.py 与 entity.py，并在 `configs/embodiment.json` 或任务配置中选择代号；任务代码通过 `hands.spec_module(name)` / `hands.entity_module(name)` 工厂访问，不直接 import 具体手模块。
 
 首版任务为 `Mjlab-B2v4-Cube-Yaw`，入口按 `Mjlab-B2v4-` 过滤。抓取获取和保持审计作为缓存工具，不注册独立 Hold 学习任务。后续扰动任务、反向 Yaw、三维调姿按阶段创建。
 
