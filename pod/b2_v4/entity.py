@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """B2_v4 与立方体的 mjlab EntityCfg 构建（Linux/mjlab 侧，P1）。
 
-派生规则与 src/robots/b2_v4/spec.py（Mac 预览版）一致：读哈希锁定的
+派生规则与 mac/b2_v4/spec.py（Mac 预览版）一致：读哈希锁定的
 teleop.xml，删自带位置执行器（改由 IdealPdActuatorCfg 逐关节定义，GUIDE 5.3），
 补掌部双碰撞盒与 palm_frame 坐标系，指胶囊 conaffinity 补 32|64（GUIDE 5.4）。
 手腕世界摆位由 EntityCfg.init_state 承担（GUIDE 5.5：pos=(0,0,0.2)，

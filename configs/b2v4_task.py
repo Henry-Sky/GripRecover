@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""注册 Mjlab-B2v4-Cube-Yaw 任务（仅 Linux/mjlab 环境；utils.task_registry 按文件名发现）。"""
+"""注册 Mjlab-B2v4-Cube-Yaw 任务（仅 Linux/mjlab 环境；common.task_registry 按文件名发现）。"""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ else:
 
     from configs.cube_yaw import make_cube_yaw_env_cfg
     from configs.ppo import cube_yaw_ppo_cfg
-    from robots.b2_v4.mjlab_entity import b2v4_cube_cfg, b2v4_robot_cfg
+    from pod.b2_v4.entity import b2v4_cube_cfg, b2v4_robot_cfg
 
     GRASP_CACHE = Path(__file__).resolve().parents[1] / "data" / "grasp" / "b2v4_grasp.npz"
     # P1 物理预检按实际接触峰值修正（GUIDE 5.6：不得照搬 55/600）

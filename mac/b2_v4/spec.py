@@ -15,7 +15,7 @@
 接入 mjlab 时由 `IdealPdActuatorCfg` 重定义（GUIDE 5.3），届时在加载方删除。
 
 用法（另见 scripts/preview.py）：
-    from robots.b2_v4.spec import build_spec, compile_scene
+    from mac.b2_v4.spec import build_spec, compile_scene
     spec = build_spec()
     model, data = compile_scene(spec)
 """
@@ -28,7 +28,7 @@ from pathlib import Path
 
 # 资产与文件位置
 MODEL_XML = "teleop.xml"
-MODEL_DIR = Path(__file__).resolve().parents[3] / "model" / "B2_v4"
+MODEL_DIR = Path(__file__).resolve().parents[2] / "model" / "B2_v4"
 
 # GUIDE 5.5：手腕摆位与掌部坐标系
 HAND_POS = (0.0, 0.0, 0.2)

@@ -3,7 +3,7 @@
 两种模式：
 
 1. 场景预览（默认，不给 --checkpoint-file）：把 docs/GUIDE.md 第 5 节定义的
-   B2_v4 + 立方体场景程序化组装出来（src/robots/b2_v4/spec.py：手腕摆位、
+   B2_v4 + 立方体场景程序化组装出来（mac/b2_v4/spec.py：手腕摆位、
    双掌部碰撞盒、palm_frame 坐标系、碰撞掩码、地面灯光相机、25 mm/35 g
    立方体、home/pregrasp 关键帧），编译沉降后启动 MuJoCo 交互查看器。
    Mac 即可运行，不需要 mjlab/GPU。
@@ -11,7 +11,7 @@
 2. 策略回放（--checkpoint-file 给出 ckpt 路径）：加载 PPO 检查点回放
    Cube Yaw 训练结果。Mac：原生 MuJoCo + 临时 torch 复刻训练观察/动作
    契约（缓存抓取状态起步，可拖拽施力；torch 缺失时自动 uv run --with
-   torch 自举）；Linux：走 mjlab 回放管线（utils.ppo_play）。
+   torch 自举）；Linux：走 mjlab 回放管线（pod.runners.ppo_play）。
 
 命令示例：
     uv run scripts/preview.py                                      # 场景预览（默认 pregrasp 占位姿态，沉降 1.5 s）
@@ -43,12 +43,11 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 # 兼容 editable 安装未包含新增 robots 包的情况（uv sync 重装后可去掉）
-sys.path.insert(0, str(REPO_ROOT / "src"))
 
 import numpy as np  # noqa: E402
 
 import mujoco  # noqa: E402
-from robots.b2_v4.spec import build_spec, compile_scene  # noqa: E402
+from mac.b2_v4.spec import build_spec, compile_scene  # noqa: E402
 
 DEFAULT_DUMP_PATH = REPO_ROOT / "outputs" / "preview_cube_yaw.xml"
 DEFAULT_TASK = "Mjlab-B2v4-Cube-Yaw"
@@ -81,11 +80,11 @@ def play_checkpoint(checkpoint: str, grasp_cache: Path | None = None, *,
                                 no_view=no_view, settle_steps=settle_steps)
     if grasp_cache is not None:
         raise SystemExit("--grasp-config 与权重一起回放目前仅支持本地原生 MuJoCo")
-    # 交给 utils.runtime 的标准入口（mjlab 栈按需加载，tyro 解析剩余参数）
+    # 交给 common.runtime 的标准入口（mjlab 栈按需加载，tyro 解析剩余参数）
     sys.argv = [str(Path(__file__).resolve()), DEFAULT_TASK, "--checkpoint-file", checkpoint]
-    from utils.runtime import run_entry
+    from common.runtime import run_entry
 
-    run_entry("playback", "utils.ppo_play")
+    run_entry("playback", "pod.runners.ppo_play")
     return 0
 
 
@@ -129,7 +128,7 @@ def _play_mac_native(checkpoint: str, grasp_cache: Path | None = None, *,
     w = [sd[f"mlp.{i}.weight"].numpy() for i in (0, 2, 4, 6)]
     b = [sd[f"mlp.{i}.bias"].numpy() for i in (0, 2, 4, 6)]
 
-    from utils.ppo_inference import elu_actor_mean
+    from mac.actor_numpy import elu_actor_mean
 
     def actor(obs: np.ndarray) -> np.ndarray:
         return elu_actor_mean(obs, w, b, norm_mean, norm_std)
@@ -142,7 +141,7 @@ def _play_mac_native(checkpoint: str, grasp_cache: Path | None = None, *,
 def view_native_grasp(cache_path, actor, *, no_view=False, settle_steps=1500):
     from queue import SimpleQueue
     import time
-    from utils.native_playback import NativePlayback
+    from mac.native_playback import NativePlayback
     from mujoco import viewer
 
     spec = build_spec()

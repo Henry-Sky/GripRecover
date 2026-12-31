@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import torch
 
-from utils.numerics import finite_or_default, safe_mean_finite, sanitize_to_range
+from pod.tasks.cube_yaw.mdp.numerics import finite_or_default, safe_mean_finite, sanitize_to_range
 
 if TYPE_CHECKING:
     from mjlab.envs import ManagerBasedRlEnv

@@ -18,7 +18,7 @@ from rsl_rl.runners import OnPolicyRunner
 from mjlab.envs import ManagerBasedRlEnv
 from mjlab.rl import RslRlVecEnvWrapper
 from mjlab.tasks.registry import list_tasks, load_env_cfg, load_rl_cfg, load_runner_cls
-from utils.plant import check_checkpoint_plant
+from common.plant import check_checkpoint_plant
 from mjlab.utils.torch import configure_torch_backends
 from mjlab.utils.wrappers import VideoRecorder
 from mjlab.viewer import NativeMujocoViewer, ViserPlayViewer
@@ -222,7 +222,7 @@ def run_play(task_id: str, cfg: PlayConfig):
 def main():
     # Parse first argument to choose the task.
     # Import tasks to populate the registry.
-    from utils.task_registry import discover_tasks
+    from common.task_registry import discover_tasks
 
     discover_tasks()
 

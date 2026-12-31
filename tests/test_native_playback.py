@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from robots.b2_v4.spec import build_spec, compile_scene
-from utils.native_playback import NativePlayback
+from mac.b2_v4.spec import build_spec, compile_scene
+from mac.native_playback import NativePlayback
 
 
 def make_replay(**kwargs):

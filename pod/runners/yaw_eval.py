@@ -12,8 +12,8 @@ from pathlib import Path
 
 import torch
 
-from utils.task_registry import discover_tasks
-from utils.rl import prepare_agent_cfg
+from common.task_registry import discover_tasks
+from pod.runners.agent_cfg import prepare_agent_cfg
 from mjlab.envs import ManagerBasedRlEnv
 from mjlab.rl import RslRlVecEnvWrapper
 from mjlab.tasks.registry import load_env_cfg, load_rl_cfg

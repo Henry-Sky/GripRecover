@@ -19,16 +19,14 @@
 from __future__ import annotations
 
 import argparse
-import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO_ROOT / "src"))
 
 import numpy as np  # noqa: E402
 
 import mujoco  # noqa: E402
-from robots.b2_v4.spec import build_spec, compile_scene  # noqa: E402
+from mac.b2_v4.spec import build_spec, compile_scene  # noqa: E402
 
 # GUIDE 5.7 固定闭合目标（弧度，thumb→little J1..J4）
 CLOSURE_TARGETS = np.array([

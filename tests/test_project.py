@@ -7,15 +7,15 @@ import tomllib
 
 from packaging.requirements import Requirement
 
-from utils.plant import fingerprint, load_run_env
-from utils.task_registry import discover_tasks
+from common.plant import fingerprint, load_run_env
+from common.task_registry import discover_tasks
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_editable_layout_and_project_metadata():
     assert metadata.version("griprecover") == "0.1.0"
-    for name in ("mdp", "tasks.cube_yaw", "configs", "utils"):
+    for name in ("common", "mac", "pod.tasks.cube_yaw", "configs"):
         assert util.find_spec(name) is not None
 
 

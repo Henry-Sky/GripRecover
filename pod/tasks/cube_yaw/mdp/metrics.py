@@ -15,7 +15,7 @@ from mjlab.sensor import ContactSensor
 
 from mjlab.utils.lab_api.math import euler_xyz_from_quat, wrap_to_pi
 
-from utils.numerics import sanitize_to_range
+from pod.tasks.cube_yaw.mdp.numerics import sanitize_to_range
 
 if TYPE_CHECKING:
     from mjlab.entity import Entity

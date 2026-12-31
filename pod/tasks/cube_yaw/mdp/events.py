@@ -26,7 +26,7 @@ from mjlab.utils.lab_api.math import (
     sample_uniform,
 )
 
-from mdp.events import _resolve_env_ids, _resolve_geom_ids
+from pod.mdp.events import _resolve_env_ids, _resolve_geom_ids
 
 if TYPE_CHECKING:
     from mjlab.envs import ManagerBasedRlEnv

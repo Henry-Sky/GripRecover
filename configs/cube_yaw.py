@@ -19,8 +19,8 @@ from mjlab.sim import MujocoCfg, SimulationCfg
 from mjlab.terrains import TerrainEntityCfg
 from mjlab.utils.noise import UniformNoiseCfg as Unoise
 from mjlab.viewer import ViewerConfig
-from tasks.cube_yaw import mdp as hand_cube_mdp
-from mdp.actions import JointPositionDeltaActionCfg
+from pod.tasks.cube_yaw import mdp as hand_cube_mdp
+from pod.mdp.actions import JointPositionDeltaActionCfg
 from pathlib import Path
 from mjlab.entity import EntityCfg
 from mjlab.sensor import ContactMatch, ContactSensorCfg

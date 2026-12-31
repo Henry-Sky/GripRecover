@@ -23,8 +23,9 @@ from rsl_rl.runners import OnPolicyRunner
 from mjlab.envs import ManagerBasedRlEnv, ManagerBasedRlEnvCfg
 from mjlab.rl import RslRlOnPolicyRunnerCfg, RslRlVecEnvWrapper
 
-from utils.nan_guard import NanSafeVecEnvWrapper
-from utils.plant import check_checkpoint_plant, write_run_plant
+from pod.runners.agent_cfg import prepare_agent_cfg
+from pod.runners.nan_guard import NanSafeVecEnvWrapper
+from common.plant import check_checkpoint_plant, write_run_plant
 from mjlab.tasks.registry import list_tasks, load_env_cfg, load_rl_cfg, load_runner_cls
 from mjlab.utils.gpu import select_gpus
 from mjlab.utils.os import dump_yaml, get_checkpoint_path
@@ -32,7 +33,7 @@ from mjlab.utils.torch import configure_torch_backends
 from mjlab.utils.wandb import add_wandb_tags
 from mjlab.utils.wrappers import VideoRecorder
 
-from utils.distributed_nan_guard import enable_nan_guard_for_rank
+from pod.runners.distributed_nan_guard import enable_nan_guard_for_rank
 
 
 @dataclass(frozen=True)
@@ -69,22 +70,6 @@ def _restore_env_step_count(env, cfg: "TrainConfig") -> None:
     env.unwrapped.common_step_counter = cfg.resume_env_step_count
     env.unwrapped._sim_step_counter = cfg.resume_env_step_count * cfg.env.decimation
     print(f"[INFO]: Restored environment control step: {cfg.resume_env_step_count}")
-
-
-def _prepare_agent_cfg(agent_cfg: RslRlOnPolicyRunnerCfg) -> dict:
-    """Convert dataclass config to runner dict and drop incompatible MLP fields."""
-    cfg_dict = asdict(agent_cfg)
-    for model_key in ("actor", "critic"):
-        model_cfg = cfg_dict.get(model_key)
-        if isinstance(model_cfg, dict):
-            class_name = model_cfg.get("class_name", "MLPModel")
-            if class_name != "CNNModel":
-                model_cfg.pop("cnn_cfg", None)
-            if class_name != "RNNModel":
-                model_cfg.pop("rnn_type", None)
-                model_cfg.pop("rnn_hidden_dim", None)
-                model_cfg.pop("rnn_num_layers", None)
-    return cfg_dict
 
 
 def _restore_adaptive_learning_rate(runner: OnPolicyRunner) -> float | None:
@@ -216,7 +201,7 @@ def run_train(task_id: str, cfg: TrainConfig, log_dir: Path) -> None:
     wrapper_cls = NanSafeVecEnvWrapper if cfg.wrap_nan_safe else RslRlVecEnvWrapper
     env = wrapper_cls(env, clip_actions=cfg.agent.clip_actions)
 
-    agent_cfg = _prepare_agent_cfg(cfg.agent)
+    agent_cfg = prepare_agent_cfg(cfg.agent)
     env_cfg = asdict(cfg.env)
 
     runner_cls = load_runner_cls(task_id)
@@ -339,7 +324,7 @@ def launch_training(task_id: str, args: TrainConfig | None = None):
 def main():
     # Parse first argument to choose the task.
     # Import tasks to populate the registry.
-    from utils.task_registry import discover_tasks
+    from common.task_registry import discover_tasks
 
     discover_tasks()
 

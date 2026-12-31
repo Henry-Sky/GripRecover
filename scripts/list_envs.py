@@ -3,7 +3,7 @@
 import argparse
 import json
 
-from utils.task_registry import discover_tasks, registration_modules
+from common.task_registry import discover_tasks, registration_modules
 
 
 def main() -> None:

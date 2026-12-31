@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from utils.ppo_inference import elu_actor_mean
+from mac.actor_numpy import elu_actor_mean
 
 
 def test_negative_hidden_activations_use_elu_instead_of_relu():

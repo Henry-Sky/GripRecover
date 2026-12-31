@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export UV_CACHE_DIR="$PWD/.uv-cache"
-uv run --locked ruff check src configs utils scripts tests
+uv run --locked ruff check common mac pod configs scripts tests
 uv run --locked pytest -q
 uv run --locked python scripts/list_envs.py
 uv run --locked python scripts/train.py --help

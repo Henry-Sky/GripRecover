@@ -7,7 +7,7 @@ if sys.platform == "linux":
     from mjlab.tasks.registry import register_mjlab_task
     from configs.cube_yaw import make_cube_yaw_env_cfg
     from configs.ppo import cube_yaw_ppo_cfg
-    from robots.b2_v4.mjlab_entity import b2v4_cube_cfg, b2v4_robot_cfg
+    from pod.b2_v4.entity import b2v4_cube_cfg, b2v4_robot_cfg
 
     INITIAL = Path(__file__).with_name("five_finger_initial.json")
     EXPERIMENT = "b2v4_yaw_five_finger_v1"

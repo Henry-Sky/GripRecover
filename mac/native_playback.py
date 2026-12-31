@@ -5,7 +5,7 @@ from __future__ import annotations
 import mujoco
 import numpy as np
 
-from robots.b2_v4.spec import FINGERS
+from mac.b2_v4.spec import FINGERS
 
 
 class NativePlayback:
