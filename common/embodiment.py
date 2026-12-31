@@ -1,4 +1,4 @@
-"""Accessor for the embodiment (hand) selection in configs/embodiment.json."""
+"""Accessor for the embodiment (hand) selection in configs/embodiment.yaml."""
 from __future__ import annotations
 
 from common.config import load_config

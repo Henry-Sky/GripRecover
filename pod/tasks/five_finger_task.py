@@ -14,7 +14,6 @@ if sys.platform == "linux":
     _entity = entity_module(default_embodiment())
 
     INITIAL = Path(__file__).resolve().parents[2] / "configs" / "five_finger_initial.json"
-    EXPERIMENT = "b2v4_yaw_five_finger_v1"
 
     def five_finger_env_cfg(play=False):
         cfg = make_cube_yaw_env_cfg(

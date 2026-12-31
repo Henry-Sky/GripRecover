@@ -3,7 +3,7 @@
 两种模式：
 
 1. 场景预览（默认，不给 --checkpoint-file）：把 docs/GUIDE.md 第 5 节定义的
-   B2_v4 + 立方体场景程序化组装出来（model/hands/b2v4/spec.py：手腕摆位、
+   B2_v4 + 立方体场景程序化组装出来（model/config/b2v4/spec.py：手腕摆位、
    双掌部碰撞盒、palm_frame 坐标系、碰撞掩码、地面灯光相机、25 mm/35 g
    立方体、home/pregrasp 关键帧），编译沉降后启动 MuJoCo 交互查看器。
    Mac 即可运行，不需要 mjlab/GPU。
@@ -61,7 +61,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--grasp-cache", "--grasp-config", dest="grasp_cache", type=Path, default=None,
                         help="本地抓取初值 JSON/npz；可单独预览或与 --checkpoint-file 一起回放")
     parser.add_argument("--embodiment", default=default_embodiment(),
-                        help="手部代号，实现位于 model/hands/<代号>/；默认取 configs.embodiment")
+                        help="手部代号，实现位于 model/config/<代号>/；默认取 configs/embodiment.yaml")
     parser.add_argument("--checkpoint-file", type=str, default=None,
                         help=f"PPO 检查点路径；给出即回放 {DEFAULT_TASK} 训练结果（Mac / Linux）")
     parser.add_argument("--pose", choices=("home", "pregrasp"), default="pregrasp",

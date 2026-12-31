@@ -7,8 +7,8 @@ Source commit: 0ab03eb2244b4a1a020d94ef38a4823bb9e15ba0
 Original source -> local destination:
   mdp/actions.py, mdp/events.py -> pod/mdp/
   tasks/hand_cube/mdp/ (incl. numerics.py) -> pod/tasks/cube_yaw/mdp/
-  tasks/hand_cube/hand_cube_env_cfg.py -> configs/cube_yaw.py, configs/randomization.py
-  tasks/hand_cube/config/leap_left_custom/rl_cfg.py -> configs/ppo.py
+  tasks/hand_cube/hand_cube_env_cfg.py -> pod/tasks/cube_yaw/cfg.py, pod/tasks/cube_yaw/randomization.py
+  tasks/hand_cube/config/leap_left_custom/rl_cfg.py -> pod/runners/ppo_cfg.py
   utils/rl.py -> pod/runners/agent_cfg.py
   utils/nan_guard.py, distributed_nan_guard.py -> pod/runners/
   utils/plant.py -> common/plant.py
@@ -17,7 +17,7 @@ Original source -> local destination:
 
 Source paths above are relative to src/in_hand_rotation_mjlab, except scripts/.
 Changes: platform-first layout (common/mac/pod, hand implementations under
-model/config/<codename> selected via configs/embodiment.py, 2026-12-31), local
+model/config/<codename> selected via configs/embodiment.yaml, 2026-12-31), local
 imports, yaw-only extraction, explicit embodiment binding, no LEAP servo
 coupling, consistent direction sign, strict missing-cache handling, torchrun
 multi-GPU launch (2026-12-29), and project-local runtime caches. B2_v4

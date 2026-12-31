@@ -1,6 +1,6 @@
 """B2_v4 Cube Yaw 场景派生检查（Mac 原生 MuJoCo 可运行，不依赖 mjlab）。
 
-锁定 docs/GUIDE.md 第 5 节在 model/hands/b2v4/spec.py 中的派生结果：
+锁定 docs/GUIDE.md 第 5 节在 model/config/b2v4/spec.py 中的派生结果：
 关节布局与限位、转轴符号、碰撞掩码、掌部碰撞盒、palm_frame 坐标系、
 执行器增益、关键帧与立方体落掌物理。
 """

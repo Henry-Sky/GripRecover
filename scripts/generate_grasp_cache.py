@@ -214,7 +214,7 @@ class HandScene:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--embodiment", default=default_embodiment(),
-                        help="手部代号，实现位于 model/hands/<代号>/")
+                        help="手部代号，实现位于 model/config/<代号>/")
     parser.add_argument("--out", default=None, help="输出 npz（默认 data/grasp/<代号>_grasp.npz）")
     parser.add_argument("--seeds", type=int, default=57000)
     parser.add_argument("--count", type=int, default=100)

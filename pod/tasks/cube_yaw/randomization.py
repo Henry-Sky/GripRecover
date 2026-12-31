@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Adapted from in-hand-rotation-mjlab, commit 0ab03eb2244b4a1a020d94ef38a4823bb9e15ba0.
 # See NOTICE for source paths and modifications.
-"""Physical randomization wired from configs/randomization.json; no LEAP servo constants."""
+"""Physical randomization wired from configs/randomization.yaml; no LEAP servo constants."""
 
 from common.config import load_config
 from mjlab.managers.event_manager import EventTermCfg
