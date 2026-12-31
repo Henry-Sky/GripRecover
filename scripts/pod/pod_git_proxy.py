@@ -1,4 +1,10 @@
-import subprocess,sys,socket,threading,json,base64,os
+import subprocess
+import sys
+import socket
+import threading
+import json
+import base64
+import os
 remote=r'''
 import socket,threading,sys,json,base64,os
 lock=threading.Lock(); channels={}; count=0
