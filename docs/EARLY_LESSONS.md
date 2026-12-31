@@ -266,3 +266,11 @@ Pod 同步等待上传授权，Linux 依赖安装与导入尚未验证；本地�
 - **共享盘** = `huangrui-bingxing`（HPFS 网络盘，PVC `isuite-hpfs-dataset-b10743944d07970ef620de01f9c8b911`），pod 内挂载于 `/mnt/huangrui-bingxing`，跨 pod/节点持久。盘根（wyp 系列 pod 的 `/data`）下 `mnt/` 存放团队个人目录（duanxuhao_bingxing、huangrui-bingxing、lincx_bingxing 等）。
 - 项目备份目录：`/mnt/huangrui-bingxing/GripRecover/`（已创建，含 `griprecover.bundle`）。
 - 旧训练 pod `henry-workstation-tmp-worker-0`（pm-dc2d0002）当天被回收两次已删除；其 `/data` 不是共享盘（模板无挂载），临时层内容随之丢失。检索共享盘挂载方时以 **PVC 为键**，挂载路径各 pod 不同，不可作检索条件。
+
+## 14. zhangxizhe pod 环境重建与训练恢复（2026-12-31 续）
+
+- **备份循环换 pod 时先验证目标工具存在**：zhangxizhe pod 没有 `rsync`，备份循环带着 `2>/dev/null` 每轮静默失败近 40 分钟才发现。规则：起任何循环前手动跑一次核心命令并验证目标目录有产物。
+- **github 下载速度因 pod/节点而异**：henry pod 走隧道 7 MB/s，zhangxizhe pod 仅 ~360 KB/s，但 pypi wheel 走隧道仍快（缓存 7 分钟 3.5 GB）。大文件多试几条路（warp/nvidia-cufft 单请求会被掐断，`UV_HTTP_TIMEOUT=300` + 重试循环解决，缓存增量续）。
+- **`nvidia-cufft-cu12` 等大依赖可能多轮中断**：连续 sync 重试到成功；中断再次装坏 mujoco 时重复"清缓存 + --reinstall-package mujoco mujoco-warp"即可。
+- **空闲节点吞吐实测 71280 步/秒**（pm-dc2d 全空 8 卡），是共享节点（12.5k）的 5.7 倍，5000 迭代 ETA 从 15–18 小时缩到 **2.7 小时**。选节点比调参划算。
+- 共享盘备份经 `cp -a`（每 5 分钟）写入 `/mnt/huangrui-bingxing/GripRecover/runs/`，跨节点持久。
