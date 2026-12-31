@@ -19,10 +19,11 @@
     uv run scripts/preview.py --settle 3000                        # 打开前多沉降 3 s，观察立方体稳定接触
     uv run scripts/preview.py --no-view --dump                     # 不开窗口：编译检查 + 导出 XML 供独立复核
     uv run scripts/preview.py --checkpoint-file ckpts/model.pt     # Mac 原生回放 / Linux mjlab 回放
+    uv run scripts/preview.py --checkpoint-file ckpts/model.pt --grasp-config configs/five_finger_initial.json
 
 参数：
     --checkpoint-file <路径>  PPO 检查点；Mac 使用原生回放，Linux 使用 mjlab 回放；
-                              其余场景参数被忽略。
+                              Mac 可用 --grasp-config 指定回放初值。
     --pose {home,pregrasp}    场景模式起始关键帧。均为占位姿态，正式抓取位由 P1 抓取缓存提供。
     --settle N                场景模式：启动查看器前先步进 N 个 1 ms 物理步（默认 1500；0 直接打开）。
     --dump                    场景模式：把派生 MJCF 导出到 outputs/preview_cube_yaw.xml；
@@ -59,7 +60,7 @@ def parse_args() -> argparse.Namespace:
         epilog=f"不给 --checkpoint-file 时为场景预览；给出时 Mac 原生回放、Linux mjlab 回放，默认任务 {DEFAULT_TASK}。",
     )
     parser.add_argument("--grasp-cache", "--grasp-config", dest="grasp_cache", type=Path, default=None,
-                        help="本地抓取初值 JSON/npz；不加载策略，直接预览")
+                        help="本地抓取初值 JSON/npz；可单独预览或与 --checkpoint-file 一起回放")
     parser.add_argument("--checkpoint-file", type=str, default=None,
                         help=f"PPO 检查点路径；给出即回放 {DEFAULT_TASK} 训练结果（Mac / Linux）")
     parser.add_argument("--pose", choices=("home", "pregrasp"), default="pregrasp",
@@ -72,10 +73,14 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def play_checkpoint(checkpoint: str) -> int:
+def play_checkpoint(checkpoint: str, grasp_cache: Path | None = None, *,
+                    no_view: bool = False, settle_steps: int = 1500) -> int:
     """策略回放模式。Mac：原生 MuJoCo + 临时 torch 复刻训练契约；Linux：mjlab 管线。"""
     if sys.platform != "linux":
-        return _play_mac_native(checkpoint)
+        return _play_mac_native(checkpoint, grasp_cache,
+                                no_view=no_view, settle_steps=settle_steps)
+    if grasp_cache is not None:
+        raise SystemExit("--grasp-config 与权重一起回放目前仅支持本地原生 MuJoCo")
     # 交给 utils.runtime 的标准入口（mjlab 栈按需加载，tyro 解析剩余参数）
     sys.argv = [str(Path(__file__).resolve()), DEFAULT_TASK, "--checkpoint-file", checkpoint]
     from utils.runtime import run_entry
@@ -97,23 +102,24 @@ def _ensure_torch() -> None:
     env = {**os.environ, "_PREVIEW_TORCH_BOOTSTRAP": "1"}
     exe = "mjpython" if sys.platform == "darwin" else "python"  # macOS launch_passive 须 mjpython
     os.execvpe("uv", ["uv", "run", "--with", "torch", exe, str(Path(__file__).resolve()),
-                      "--checkpoint-file", os.environ["_PREVIEW_CKPT"]], env)
+                      *sys.argv[1:]], env)
 
 
-def _play_mac_native(checkpoint: str) -> int:
+def _play_mac_native(checkpoint: str, grasp_cache: Path | None = None, *,
+                     no_view: bool = False, settle_steps: int = 1500) -> int:
     """Mac 原生回放：复刻训练观察（关节角+命令 10 帧历史）与动作契约（±1/24 累计增量）。
 
     简化项：训练时的观察噪声 ±0.01 与 0–1 步延迟不复现（干净观察，幅度远小于信号）。
     """
     os.environ["_PREVIEW_CKPT"] = checkpoint
-    if sys.platform == "darwin" and Path(sys.executable).name != "mjpython" and not os.environ.get("_PREVIEW_MP"):
+    if sys.platform == "darwin" and not no_view and Path(sys.executable).name != "mjpython" and not os.environ.get("_PREVIEW_MP"):
         import shutil
 
         mjpython = shutil.which("mjpython") or str(Path(sys.executable).parent / "mjpython")
         if Path(mjpython).exists():
             env = {**os.environ, "_PREVIEW_MP": "1", "_PREVIEW_CKPT": checkpoint}
             os.execve(mjpython, [mjpython, str(Path(__file__).resolve()),
-                                 "--checkpoint-file", checkpoint], env)
+                                 *sys.argv[1:]], env)
     _ensure_torch()
     import torch
 
@@ -128,7 +134,9 @@ def _play_mac_native(checkpoint: str) -> int:
     def actor(obs: np.ndarray) -> np.ndarray:
         return elu_actor_mean(obs, w, b, norm_mean, norm_std)
 
-    return view_native_grasp(REPO_ROOT / "data/grasp/b2v4_grasp.npz", actor)
+    return view_native_grasp(grasp_cache if grasp_cache is not None else
+                             REPO_ROOT / "data/grasp/b2v4_grasp.npz", actor,
+                             no_view=no_view, settle_steps=settle_steps)
 
 
 def view_native_grasp(cache_path, actor, *, no_view=False, settle_steps=1500):
@@ -274,13 +282,12 @@ def main() -> int:
         os.execve(executable,
                   [executable, str(Path(__file__).resolve()), *sys.argv[1:]],
                   {**os.environ, "_PREVIEW_MP": "1"})
+    if args.checkpoint_file:
+        return play_checkpoint(args.checkpoint_file, args.grasp_cache,
+                               no_view=args.no_view, settle_steps=args.settle)
     if args.grasp_cache is not None:
-        if args.checkpoint_file:
-            raise SystemExit("候选抓取预览与权重回放分别运行，请只指定一种模式")
         return view_native_grasp(args.grasp_cache, lambda obs: np.zeros(20),
                                  no_view=args.no_view, settle_steps=args.settle)
-    if args.checkpoint_file:
-        return play_checkpoint(args.checkpoint_file)
     return preview_scene(args)
 
 

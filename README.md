@@ -101,6 +101,8 @@ P1 的真实 GPU 冒烟使用 `bash tests/verify.sh --gpu`，执行 256 环境�
 
 本地预览：`uv run scripts/preview.py --grasp-config configs/five_finger_initial.json`。
 
+使用该初值回放权重：`uv run scripts/preview.py --checkpoint-file ckpts/b2v4_yaw_five_finger_v1/model_100.pt --grasp-config configs/five_finger_initial.json`。
+
 新任务 `Mjlab-B2v4-Cube-Yaw-FiveFinger` 从同一份 JSON 恢复完整初态，实验目录为 `logs/rsl_rl/b2v4_yaw_five_finger_v1/`，种子 73118，从零训练。该单初态不再独立随机旋转、缩放或平移物块；保留原来的物理参数随机化和 PPO 配方。旧任务和旧缓存不变。
 
 Pod 端启动（先 `git pull --ff-only origin main` 同步）：
