@@ -34,7 +34,7 @@
 - `tasks/hand_cube/config/leap_left_custom/rl_cfg.py` 的 Yaw PPO 配方。
 - `scripts/train.py`、`play.py`、`list_envs.py`、`scripts/eval/eval_yaw.py` 的通用入口与评估逻辑，以及验证驱动 `tests/verify.sh`。
 
-复制后按第 7 节的平台目录整理模块和导入，参数配置归入根目录 `configs/`，通用工具归入 `common/`，平台专属实现按运行平台归入 `mac/` 或 `pod/`，去掉无关任务和 LEAP 专属模块依赖。SO(3)、指尖旋转、实测齿轮伺服、真机视觉配方和 LEAP 检查点不进入首版。世界模型在 P4 才复制其需要的通用训练模块。
+复制后按第 7 节的平台目录整理模块和导入，数据配置与 embodiment 选择归入根目录 `configs/`，配置工厂（环境装配、随机化、PPO 配方、任务注册）归入 `pod/`，通用工具归入 `common/`，平台专属实现按运行平台归入 `mac/` 或 `pod/`，去掉无关任务和 LEAP 专属模块依赖。SO(3)、指尖旋转、实测齿轮伺服、真机视觉配方和 LEAP 检查点不进入首版。世界模型在 P4 才复制其需要的通用训练模块。
 
 ### 3.2 固定依赖栈
 
@@ -309,9 +309,9 @@ GripRecover/
 ├── mac/                    macOS：numpy Actor 前向（actor_numpy）、原生回放状态（native_playback）
 ├── pod/
 │   ├── mdp/                增量动作与通用事件
-│   ├── tasks/cube_yaw/     环境 mdp：观察、奖励、终止、课程、指标、缓存读取
-│   └── runners/            ppo_train、ppo_play、yaw_eval、agent_cfg、NaN 保护
-├── configs/                embodiment 选择、物理、任务、训练默认值及实验覆盖
+│   ├── tasks/cube_yaw/     环境 mdp 与配置工厂：cfg.py（环境装配）、randomization.py、*_task.py（任务注册）
+│   └── runners/            ppo_train、ppo_play、yaw_eval、ppo_cfg（PPO 配方）、agent_cfg、NaN 保护
+├── configs/                纯数据配置：embodiment 代号选择、实验初值 JSON
 ├── scripts/                train.py、play.py、preview.py、list_envs.py、eval/、pod/ 运维脚本；P4 再加 wm/
 ├── tests/                  所有测试与验证代码及 verify.sh 驱动，pytest 统一执行
 ├── data/                   抓取缓存与数据，不入库
@@ -324,7 +324,7 @@ GripRecover/
 
 首版任务为 `Mjlab-B2v4-Cube-Yaw`，入口按 `Mjlab-B2v4-` 过滤。抓取获取和保持审计作为缓存工具，不注册独立 Hold 学习任务。后续扰动任务、反向 Yaw、三维调姿按阶段创建。
 
-只创建当前阶段需要的模块。P3 才创建 `pod/tasks/perturb/`，P4 才创建 `pod/contacts/`、`pod/world_model/` 和 `scripts/wm/`。配置采用数据类，统一放在根目录 `configs/`，按物理、任务、PPO 和实验拆分；每项默认参数只定义一次。任务实现留在 `pod/`，入口不重复实现任务逻辑，跨平台通用工具只在 `common/` 维护。
+只创建当前阶段需要的模块。P3 才创建 `pod/tasks/perturb/`，P4 才创建 `pod/contacts/`、`pod/world_model/` 和 `scripts/wm/`。配置采用数据类：数据与选择项放 `configs/`，环境装配、随机化、PPO 配方和任务注册的工厂代码放 `pod/` 对应模块；每项默认参数只定义一次。任务实现留在 `pod/`，入口不重复实现任务逻辑，跨平台通用工具只在 `common/` 维护。
 
 验证覆盖当前阶段实际接口：任务注册、配置构建、缓存合法性、检查点加载和前向、动作累计与限位、偏航符号与跨界、reset 排除、奖励门控与课程、终止与截断。测试按阶段实施，不提前创建后续模块占位。
 

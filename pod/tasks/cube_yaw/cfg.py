@@ -24,7 +24,7 @@ from pod.mdp.actions import JointPositionDeltaActionCfg
 from pathlib import Path
 from mjlab.entity import EntityCfg
 from mjlab.sensor import ContactMatch, ContactSensorCfg
-from configs.randomization import apply_yaw_randomization
+from pod.tasks.cube_yaw.randomization import apply_yaw_randomization
 
 _ACTOR_OBS_DELAY_MIN_LAG = 0
 _ACTOR_OBS_DELAY_MAX_LAG = 1

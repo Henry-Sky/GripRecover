@@ -5,7 +5,7 @@ from __future__ import annotations
 import importlib
 import pkgutil
 
-import configs
+import pod.tasks
 
 TASK_PREFIX = "Mjlab-B2v4-"
 
@@ -14,7 +14,7 @@ def registration_modules() -> list[str]:
     """Only *_task modules register tasks; recipe factories have no side effects."""
     return sorted(
         module.name
-        for module in pkgutil.walk_packages(configs.__path__, configs.__name__ + ".")
+        for module in pkgutil.walk_packages(pod.tasks.__path__, pod.tasks.__name__ + ".")
         if module.name.endswith("_task")
     )
 

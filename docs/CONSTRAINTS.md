@@ -47,7 +47,7 @@ GripRecover/
 
 代码按 [GUIDE.md](GUIDE.md) 第 7 节的结构新建在根目录下。
 
-- 项目根目录就是 GripRecover，核心代码按运行平台放在 `common/`、`mac/`、`pod/` 顶层包；手实现集中在 `model/config/<代号>/`，由 `configs/embodiment.py` 选择，任务代码经工厂访问。`common/`、`mac/` 与 `hands.<代号>.spec` 不得 import mjlab、torch 等 GPU 栈。参数配置统一放根目录 `configs/`，跨平台通用工具统一放 `common/`；每项默认值和公共实现只维护一份。
+- 项目根目录就是 GripRecover，核心代码按运行平台放在 `common/`、`mac/`、`pod/` 顶层包；手实现集中在 `model/config/<代号>/`，由 `configs/embodiment.py` 选择，任务代码经工厂访问。`common/`、`mac/` 与 `hands.<代号>.spec` 不得 import mjlab、torch 等 GPU 栈。数据配置与选择项统一放根目录 `configs/`，配置工厂（环境装配、随机化、PPO 配方、任务注册）放 `pod/`，跨平台通用工具统一放 `common/`；每项默认值和公共实现只维护一份。
 - 各目录必要时可根据功能划分子目录，保持职责清晰；按实际需要增加层级，避免重复实现和无用的空目录。
 - 测试与验证全部在 `tests/`：测试代码（用例、断言、夹具）由 pytest 统一发现执行，验证驱动 `verify.sh` 也在这里。`scripts/` 只保留训练、评估、回放、预览等运行入口。临时验证要么进 `tests/` 转正，要么用完即删，不在 `src/`、`utils/`、`scripts/` 或项目根留下测试副本。
 - `docs/` 里只放这三份 Markdown，不放原始结果文件。

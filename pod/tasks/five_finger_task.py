@@ -5,14 +5,14 @@ import sys
 
 if sys.platform == "linux":
     from mjlab.tasks.registry import register_mjlab_task
-    from configs.cube_yaw import make_cube_yaw_env_cfg
+    from pod.tasks.cube_yaw.cfg import make_cube_yaw_env_cfg
     from configs.embodiment import DEFAULT_EMBODIMENT
-    from configs.ppo import cube_yaw_ppo_cfg
+    from pod.runners.ppo_cfg import cube_yaw_ppo_cfg
     from hands import entity_module
 
     _entity = entity_module(DEFAULT_EMBODIMENT)
 
-    INITIAL = Path(__file__).with_name("five_finger_initial.json")
+    INITIAL = Path(__file__).resolve().parents[2] / "configs" / "five_finger_initial.json"
     EXPERIMENT = "b2v4_yaw_five_finger_v1"
 
     def five_finger_env_cfg(play=False):

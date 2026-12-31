@@ -11,14 +11,14 @@ if sys.platform != "linux":  # mjlab 栈仅 Linux 安装；Mac 上本模块为�
 else:
     from mjlab.tasks.registry import register_mjlab_task
 
-    from configs.cube_yaw import make_cube_yaw_env_cfg
+    from pod.tasks.cube_yaw.cfg import make_cube_yaw_env_cfg
     from configs.embodiment import DEFAULT_EMBODIMENT
-    from configs.ppo import cube_yaw_ppo_cfg
+    from pod.runners.ppo_cfg import cube_yaw_ppo_cfg
     from hands import entity_module
 
     _entity = entity_module(DEFAULT_EMBODIMENT)
 
-    GRASP_CACHE = Path(__file__).resolve().parents[1] / "data" / "grasp" / "b2v4_grasp.npz"
+    GRASP_CACHE = Path(__file__).resolve().parents[2] / "data" / "grasp" / "b2v4_grasp.npz"
     # P1 物理预检按实际接触峰值修正（GUIDE 5.6：不得照搬 55/600）
     NCONMAX, NJMAX = 128, 1024
 

@@ -12,8 +12,8 @@ from mjlab.entity import EntityCfg  # noqa: E402
 from mjlab.managers.reward_manager import RewardTermCfg  # noqa: E402
 import mujoco  # noqa: E402
 
-from configs.cube_yaw import make_cube_yaw_env_cfg  # noqa: E402
-from configs.ppo import cube_yaw_ppo_cfg  # noqa: E402
+from pod.tasks.cube_yaw.cfg import make_cube_yaw_env_cfg  # noqa: E402
+from pod.runners.ppo_cfg import cube_yaw_ppo_cfg  # noqa: E402
 from pod.mdp.actions import JointPositionDeltaActionCfg, resolve_delta_ranges  # noqa: E402
 from pod.tasks.cube_yaw.mdp.events import _load_grasp_cache  # noqa: E402
 from pod.tasks.cube_yaw.mdp.rewards import object_yaw_finite_diff_clipped  # noqa: E402

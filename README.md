@@ -37,7 +37,7 @@ README 提供项目入口；具体参数和验收以指导、约束为准。新�
 | `mac/` | macOS：numpy Actor 前向、原生回放状态 | 已有；预览使用，不 import GPU 栈 |
 | `pod/` | Pod：任务 mdp、增量动作、训练/回放/评估运行器 | 已有 Yaw 核心模块；P3 加 `pod/tasks/perturb/`，P4 加 `pod/contacts/`、`pod/world_model/` |
 | `scripts/` | 训练、回放、缓存生成、评估与渲染入口 | 已有训练、回放、列表与评估入口（验证驱动 `verify.sh` 在 `tests/`）；P4 再增加世界模型入口 |
-| `configs/` | 物理、任务、训练的默认配置及实验覆盖配置 | 已有 Yaw、随机化和 PPO 配置工厂；P1 绑定手部实体并注册任务 |
+| `configs/` | 纯数据配置：embodiment 代号选择、实验初值 JSON | 已有；环境/随机化/PPO/注册工厂在 `pod/tasks/cube_yaw/cfg.py`、`pod/tasks/*_task.py`、`pod/runners/ppo_cfg.py` |
 | `tests/` | 当前阶段的功能与接口验证 | 已有工程检查、场景检查与 Linux Yaw 数学/配置测试；物理对照在 P1 增加。测试与验证代码及驱动只放 `tests/` |
 | `data/` | 抓取缓存、轨迹和数据集 | 规划；不入 Git，保存来源、种子、划分和资产版本 |
 | `ckpts/` | 本地保留的策略与模型检查点 | 当前为空；不入 Git，权重须配套归一化、配置和接口元数据 |
