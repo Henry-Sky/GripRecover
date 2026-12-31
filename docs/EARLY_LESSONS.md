@@ -273,4 +273,7 @@ Pod 同步等待上传授权，Linux 依赖安装与导入尚未验证；本地�
 - **github 下载速度因 pod/节点而异**：henry pod 走隧道 7 MB/s，zhangxizhe pod 仅 ~360 KB/s，但 pypi wheel 走隧道仍快（缓存 7 分钟 3.5 GB）。大文件多试几条路（warp/nvidia-cufft 单请求会被掐断，`UV_HTTP_TIMEOUT=300` + 重试循环解决，缓存增量续）。
 - **`nvidia-cufft-cu12` 等大依赖可能多轮中断**：连续 sync 重试到成功；中断再次装坏 mujoco 时重复"清缓存 + --reinstall-package mujoco mujoco-warp"即可。
 - **空闲节点吞吐实测 71280 步/秒**（pm-dc2d 全空 8 卡），是共享节点（12.5k）的 5.7 倍，5000 迭代 ETA 从 15–18 小时缩到 **2.7 小时**。选节点比调参划算。
-- 共享盘备份经 `cp -a`（每 5 分钟）写入 `/mnt/huangrui-bingxing/GripRecover/runs/`，跨节点持久。
+- **备份链与 Mac 脱钩（2026-12-31）**：关键链全部落在 pod 侧，Mac 下线不影响训练/备份/终评/归档——
+  1. `scripts/pod/backup_share_loop.sh`（自愈循环，每 5 分钟 `cp -a` 训练检查点与 outputs 到共享盘，状态写 `backup_share.log`，单次失败只记日志下轮重试）；
+  2. `scripts/pod/finalize_after_train.sh`（收尾钩子：等训练进程与 watchdog 都退出 → 自动跑 512×60s 终评 → 归档 `final_v1/` + 写 `DONE.txt`，全程只写共享盘 `finalize.log`）。
+  Mac 拉取循环降级为可选便利，不再是链路环节。教训：临时 `bash -c while true` 循环无日志无自愈，死没死都看不见；循环脚本必须落仓库、留状态文件。
