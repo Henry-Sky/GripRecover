@@ -245,3 +245,15 @@ Pod 同步等待上传授权，Linux 依赖安装与导入尚未验证；本地�
 - configs/ 只放数据文件，不放 Python（包标记与工厂代码都迁出，pyproject 的包列表同步移除 configs）。格式两轮摸索后定为：手写参数用 YAML（# 注释、层级干净、原生类型，pyyaml 本就是依赖），工具生成的初值快照保留 JSON；XML 注释虽可用但属性转嵌套太啰嗦，JSON 不可注释，均被否。配置工厂代码（cube_yaw.py 18 KB 环境装配、randomization.py、ppo.py、*_task.py 注册）迁移到 `pod/tasks/cube_yaw/` 与 `pod/runners/ppo_cfg.py`，任务发现 `common/task_registry.py` 相应改扫 `pod.tasks`。mjlab 的"配置即 dataclass 工厂"惯例容易把装配代码和数据混在一个目录，划分时要按"可执行/纯数据"分家。
 - 资产目录改名 `model/B2_v4` → `model/b2v4` 时，`.gitignore` 与 `.gitattributes` 里的路径规则必须同步改，否则资产会变成未跟踪可见状态。
 - 最终分类：`model/asset/<代号>/`（原始资产，gitignore、哈希锁定）与 `model/config/<代号>/`（spec.py 派生与常量、entity.py mjlab 绑定，入库）；Python 包名 `hands` 映射到 `model/config`，导入路径与磁盘分类解耦。spec.py 的资产目录推导为 `parents[2]/"asset"/HAND_NAME`。
+
+## 12. Pod 重建与环境恢复记录（2026-12-31）
+
+- **连通性检查必须测实际下载速度，不能只测首页 HTTP 200。** aliyun 镜像首页通但 pip 拉 uv 卡死 5 分钟；github 首页 200 但 release 资产只有 ~17 KB/s（22 MB 要 20 分钟）。先用真实文件 curl 测速再定源。
+- **github HTTPS 直连可用时优先官方源 + 代理，不要用国内源覆盖锁文件。** uv 的 `UV_INDEX_*_URL` 覆盖与 `uv.lock` 记录的 URL 不一致会触发 "lockfile needs to be updated"，`--locked` 拒绝。官方源 + clash 代理（实测 7 MB/s）让锁文件原样匹配，Pod 仓库零本地改动。mjlab git 依赖、Python 3.12（github releases）都走同一条代理。
+- **Mac clash 只监听 127.0.0.1 时，用 kubectl exec 反向 TCP 隧道**（`scripts/pod/mac_clash_relay.py`）：pod 内监听 18890，Mac 侧桥接到 127.0.0.1:7897（Verge mihomo 混合口；`lsof` 看不到 root 进程的监听，直接试 7897/7890）。pod 内 `http_proxy=http://127.0.0.1:18890`。
+- **uv 默认 30 秒请求超时**，代理下大 wheel（warp-lang）会超时中断；`UV_HTTP_TIMEOUT=300` 续跑，已下载包走缓存增量。
+- **中断的 uv sync 留下损坏安装**（mujoco 缺 libmujoco.so）：`uv cache clean <pkg>` 只清缓存，`uv sync` 认为已装完不会重装；要 `uv sync --locked --reinstall-package <pkg>` 强制重装。
+- **任务注册是急切的**：b2v4_task 导入即构建 env cfg，缺 `data/grasp/b2v4_grasp.npz` 会让任务发现连 FiveFinger 一起崩（错在别人的任务）。重建 Pod 时 data/grasp 的 npz 必须随资产一起传。
+- **pkill 自匹配又两次杀掉自己的检查命令**：模式文本出现在自己的 cmdline 里。bracket 技巧只防匹配、防不了 echo 触发词；更可靠的是先想清楚再写、或用 PID。
+- **/data 在本 Pod 是 overlay 可写层（df 证实），只防容器重启，不防 Pod 删除。** 防删除要靠外部拷贝：/data/GripRecover/{env,runs}（环境与检查点，5 分钟 rsync）+ Mac 定期 kubectl cp 拉取，双层。
+- 重建后 8 卡吞吐 32933 步/秒（冒烟瞬时）→ 稳态 ~12.5k 步/秒（约 10.5–13 秒/迭代），冒烟单迭代数字不代表稳态。
