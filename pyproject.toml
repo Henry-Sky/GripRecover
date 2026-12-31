@@ -50,7 +50,7 @@ warp-lang = { index = "nvidia", marker = "sys_platform == 'linux'" }
 common = "common"
 mac = "mac"
 pod = "pod"
-hands = "model/hands"
+hands = "model/config"
 configs = "configs"
 
 [tool.setuptools]

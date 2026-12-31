@@ -41,7 +41,7 @@ def test_original_model_assets_are_unchanged():
         "kinematics.urdf": "56e19e7cef0787ccdbed1e10b39e15dbe6449d6ad009cc3629200f33edd638a8",
     }
     for name, digest in expected.items():
-        assert hashlib.sha256((ROOT / "model/b2v4" / name).read_bytes()).hexdigest() == digest
+        assert hashlib.sha256((ROOT / "model/asset/b2v4" / name).read_bytes()).hexdigest() == digest
 
 
 def test_discovery_returns_only_project_tasks():

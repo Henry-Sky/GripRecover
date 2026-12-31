@@ -7,7 +7,7 @@
 .idea/
 
 # Local hand model assets
-/model/b2v4/
+/model/asset/
 
 # Project-local environments, tools, interpreters and caches
 .venv/

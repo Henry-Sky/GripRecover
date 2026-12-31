@@ -237,9 +237,10 @@ Pod 同步等待上传授权，Linux 依赖安装与导入尚未验证；本地�
 
 ## 11. 项目结构重组（2026-12-31）
 
-- 顶层按运行平台划分：`common/`（跨平台）、`mac/`（原生 MuJoCo）、`pod/`（mjlab/CUDA）；原 `src/`、`utils/` 不再存在。手模型实现集中在 `model/hands/<代号>/`：`spec.py` 是手部共享常量的唯一来源（FINGERS、碰撞掩码、掌盒、立方体参数此前在 spec/entity/缓存工具三处重复），`entity.py` 依赖 mjlab 仅 Pod 可导入，常量从 spec 导入。
-- 手的选定走配置：`configs/embodiment.py` 的 `DEFAULT_EMBODIMENT="b2v4"`；任务注册、preview（`--embodiment`）、缓存工具都经 `hands.spec_module` / `hands.entity_module` 工厂取实现。新增手 = 新增 `model/hands/<代号>/` 子包 + 配置项，任务代码不改。
-- 目录与包名统一小写，手代号统一写作 `b2v4`（资产 `model/b2v4/`、实现 `model/hands/b2v4/`）；任务注册 ID 保留 `B2v4`。此前 B2_v4 / b2_v4 / b2v4 三种拼写并存。
+- 顶层按运行平台划分：`common/`（跨平台）、`mac/`（原生 MuJoCo）、`pod/`（mjlab/CUDA）；原 `src/`、`utils/` 不再存在。手模型实现集中在 `model/config/<代号>/`：`spec.py` 是手部共享常量的唯一来源（FINGERS、碰撞掩码、掌盒、立方体参数此前在 spec/entity/缓存工具三处重复），`entity.py` 依赖 mjlab 仅 Pod 可导入，常量从 spec 导入。
+- 手的选定走配置：`configs/embodiment.py` 的 `DEFAULT_EMBODIMENT="b2v4"`；任务注册、preview（`--embodiment`）、缓存工具都经 `hands.spec_module` / `hands.entity_module` 工厂取实现。新增手 = 新增 `model/config/<代号>/` 子包 + 配置项，任务代码不改。
+- 目录与包名统一小写，手代号统一写作 `b2v4`（资产 `model/asset/b2v4/`、实现 `model/config/b2v4/`）；任务注册 ID 保留 `B2v4`。此前 B2_v4 / b2_v4 / b2v4 三种拼写并存。
 - **顶层包不能与 pip 依赖同名**：平台目录若叫 `mjlab/` 会遮蔽真正的 mjlab 库，故用 common/mac/pod。
-- Mac 导入安全有回归测试守护：导入 `hands.<代号>.spec` 不得带出 mjlab/torch。`packages.find` 因 `model/` 无 `__init__.py` 不会发现其子包，pyproject 必须显式列出包（`hands` 映射到 `model/hands`）。
+- Mac 导入安全有回归测试守护：导入 `hands.<代号>.spec` 不得带出 mjlab/torch。`packages.find` 因 `model/` 无 `__init__.py` 不会发现其子包，pyproject 必须显式列出包（`hands` 映射到 `model/config`）。
 - 资产目录改名 `model/B2_v4` → `model/b2v4` 时，`.gitignore` 与 `.gitattributes` 里的路径规则必须同步改，否则资产会变成未跟踪可见状态。
+- 最终分类：`model/asset/<代号>/`（原始资产，gitignore、哈希锁定）与 `model/config/<代号>/`（spec.py 派生与常量、entity.py mjlab 绑定，入库）；Python 包名 `hands` 映射到 `model/config`，导入路径与磁盘分类解耦。spec.py 的资产目录推导为 `parents[2]/"asset"/HAND_NAME`。

@@ -29,7 +29,7 @@ from pathlib import Path
 # 资产与文件位置
 MODEL_XML = "teleop.xml"
 HAND_NAME = Path(__file__).resolve().parents[0].name
-MODEL_DIR = Path(__file__).resolve().parents[2] / HAND_NAME
+MODEL_DIR = Path(__file__).resolve().parents[2] / "asset" / HAND_NAME
 
 # GUIDE 5.5：手腕摆位与掌部坐标系
 HAND_POS = (0.0, 0.0, 0.2)

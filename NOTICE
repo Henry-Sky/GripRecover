@@ -17,9 +17,9 @@ Original source -> local destination:
 
 Source paths above are relative to src/in_hand_rotation_mjlab, except scripts/.
 Changes: platform-first layout (common/mac/pod, hand implementations under
-model/hands/<codename> selected via configs/embodiment.py, 2026-12-31), local
+model/config/<codename> selected via configs/embodiment.py, 2026-12-31), local
 imports, yaw-only extraction, explicit embodiment binding, no LEAP servo
 coupling, consistent direction sign, strict missing-cache handling, torchrun
 multi-GPU launch (2026-12-29), and project-local runtime caches. B2_v4
 full-state cache adaptation and runnable task registration belong to P1.
-The original model assets under model/b2v4 are not relicensed by this notice.
+The original model assets under model/asset/b2v4 are not relicensed by this notice.

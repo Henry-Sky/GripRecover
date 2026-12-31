@@ -14,7 +14,7 @@
 
 ## 2. 当前起点
 
-- `model/b2v4/` 有 99 个模型资产文件，保持只读。
+- `model/asset/b2v4/` 有 99 个模型资产文件，保持只读。
 - **已测**：历史管线能保持 35 g 立方体；单次开环推动约 19°–37°；Hold PPO 独立评估 100/100。这些结果只证明已有物理起点，未证明持续旋转能力。
 - P0 已初始化 uv 与 Git，复制 Yaw 必要源码并锁定依赖，Mac 开发检查通过；具体记录见 8.1 节。B2_v4 未接入 mjlab，固定依赖栈未在 Pod 安装。
 - 持续 Yaw 策略、新实现的 CPU/GPU 对照、扰动基准和世界模型均未完成。
@@ -129,7 +129,7 @@ P2 通过后直接进入 P3。三维调姿不作为失稳恢复或世界模型�
 
 ### 5.1 文件
 
-`model/b2v4/`，共 99 个文件：
+`model/asset/b2v4/`，共 99 个文件：
 
 | 文件 | SHA-256 | 用途 |
 | --- | --- | --- |
@@ -291,17 +291,17 @@ B0/B1 的 Actor 使用相同 400 维本体感觉历史。B2 显式增加当前�
 
 ## 7. 工程结构
 
-项目根目录就是 GripRecover。核心代码按运行平台划分顶层包：跨平台通用在 `common/`，macOS 原生 MuJoCo 在 `mac/`，Ubuntu Pod 的 mjlab/CUDA 栈在 `pod/`。手模型（embodiment）实现统一放 `model/hands/<代号>/`，由 `configs/embodiment.py` 按代号选择，目录结构与任务代码不出现具体手名。平台边界是硬规则：`common/`、`mac/` 与 `hands.<代号>.spec` 不得 import mjlab、torch 等 GPU 栈；`pod/` 与 `hands.<代号>.entity` 不得被 macOS 代码导入（有回归测试守护）。
+项目根目录就是 GripRecover。核心代码按运行平台划分顶层包：跨平台通用在 `common/`，macOS 原生 MuJoCo 在 `mac/`，Ubuntu Pod 的 mjlab/CUDA 栈在 `pod/`。手模型（embodiment）实现统一放 `model/config/<代号>/`，由 `configs/embodiment.py` 按代号选择，目录结构与任务代码不出现具体手名。平台边界是硬规则：`common/`、`mac/` 与 `hands.<代号>.spec` 不得 import mjlab、torch 等 GPU 栈；`pod/` 与 `hands.<代号>.entity` 不得被 macOS 代码导入（有回归测试守护）。
 
-各目录必要时可根据功能划分子目录，保持职责清晰；按实际需要增加层级，避免重复实现和无用的空目录。目录与包名统一小写；灵巧手代号在目录名中统一写作小写 `b2v4`（`model/b2v4/` 资产、`model/hands/b2v4/` 实现），任务注册 ID 保持 `B2v4`。
+各目录必要时可根据功能划分子目录，保持职责清晰；按实际需要增加层级，避免重复实现和无用的空目录。目录与包名统一小写；灵巧手代号在目录名中统一写作小写 `b2v4`（`model/asset/b2v4/` 资产、`model/config/b2v4/` 实现），任务注册 ID 保持 `B2v4`。
 
 ```text
 GripRecover/
 ├── pyproject.toml / uv.lock / .python-version(3.12) / .gitignore
 ├── README.md / LICENSE / NOTICE
 ├── docs/                   仅三份项目文档
-├── model/b2v4/             手部资产，只读，99 个文件
-├── model/hands/
+├── model/asset/b2v4/             手部资产，只读，99 个文件
+├── model/config/
 │   └── b2v4/
 │       ├── spec.py         原生 MjSpec 派生与手部共享常量唯一来源（Mac 可导入）
 │       └── entity.py       mjlab EntityCfg 绑定（仅 Pod 导入）
@@ -320,7 +320,7 @@ GripRecover/
 └── outputs/                评估与渲染，不入库
 ```
 
-新增手模型 = 在 `model/hands/<代号>/` 增加 spec.py 与 entity.py，并在 `configs/embodiment.py` 或任务配置中选择代号；任务代码通过 `hands.spec_module(name)` / `hands.entity_module(name)` 工厂访问，不直接 import 具体手模块。
+新增手模型 = 在 `model/config/<代号>/` 增加 spec.py 与 entity.py，并在 `configs/embodiment.py` 或任务配置中选择代号；任务代码通过 `hands.spec_module(name)` / `hands.entity_module(name)` 工厂访问，不直接 import 具体手模块。
 
 首版任务为 `Mjlab-B2v4-Cube-Yaw`，入口按 `Mjlab-B2v4-` 过滤。抓取获取和保持审计作为缓存工具，不注册独立 Hold 学习任务。后续扰动任务、反向 Yaw、三维调姿按阶段创建。
 
@@ -364,7 +364,7 @@ git pull --ff-only origin main
 - `UV_CACHE_DIR="$PWD/.uv-cache" uv sync --locked --no-python-downloads`：Mac 安装 17 个包（含可编辑项目），MuJoCo 3.10.0；没有安装 torch、mjlab 或 CUDA 模拟器。
 - `bash tests/verify.sh`（当时位于 `scripts/verify.sh`）：Ruff 通过，Mac 测试 6 项通过、1 组 Linux 专用测试跳过；任务列表和训练/回放/评估入口帮助均通过。
 - `UV_CACHE_DIR="$PWD/.uv-cache" uv build --wheel --offline --out-dir outputs/package`：构建成功，当前检查包为 `outputs/package/griprecover-0.1.0-py3-none-any.whl`，不入库。
-- 已复制的核心代码在 `src/mdp/` 和 `src/tasks/cube_yaw/mdp/`；环境/随机化/PPO 工厂在 `configs/`；通用运行器和保护在 `utils/`；命令入口在 `scripts/`。来源和修改范围见根目录 `NOTICE`。（2026-12-31 平台化重组后：核心代码在 `pod/`，Mac 原生实现在 `mac/`，通用工具在 `common/`，手实现在 `model/hands/b2v4/`，见第 7 节。）
+- 已复制的核心代码在 `src/mdp/` 和 `src/tasks/cube_yaw/mdp/`；环境/随机化/PPO 工厂在 `configs/`；通用运行器和保护在 `utils/`；命令入口在 `scripts/`。来源和修改范围见根目录 `NOTICE`。（2026-12-31 平台化重组后：核心代码在 `pod/`，Mac 原生实现在 `mac/`，通用工具在 `common/`，手实现在 `model/config/b2v4/`，见第 7 节。）
 - 已知适配差异：课程指标使用显式方向；缺失缓存直接报错；训练入口复制时曾限制单卡，2026-12-29 按用户授权放开为单节点 torchrun 多卡（数据并行，总环境数按卡数均分，单卡仍是默认）；LEAP 伺服/反射惯量依赖移除。复制的缓存读取逻辑目前仍是来源方案的“仅恢复物体、相对环境原点”格式，P1 必须改为本项目完整手部状态与命令恢复协议，并核查坐标系和重置顺序，才能注册 B2_v4 任务。
 - Pod 只读预检：指定 Pod 处于 Running，现有 Python 3.10.12、torch 2.10.0+cu128、CUDA 可用，新目录 `/workspace/GripRecover` 不存在。上传源码、文档和模型资产的动作被自动审批拒绝，理由是缺少对上传内容和目的地的明确授权；目前等待用户授权。未上传、未安装新依赖，Linux 导入和配置测试尚未执行。
 - Git 接续远程 `main` 的旧 Wuji 管线历史；本次提交反映当前已清理的工作目录和新布局，保留旧历史，不强推。运行产物留在 `outputs/`，环境与缓存不入库。

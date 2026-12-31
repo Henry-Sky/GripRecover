@@ -24,15 +24,15 @@ README 提供项目入口；具体参数和验收以指导、约束为准。新�
 
 ## 目录职责与约束
 
-项目根目录就是 GripRecover。核心代码按运行平台组织：跨平台通用在 `common/`，macOS 原生在 `mac/`，Pod GPU 栈在 `pod/`；手模型实现集中在 `model/hands/<代号>/`，由 `configs/embodiment.py` 选择。下表包含当前已有目录和后续规划；按当前阶段需要增加文件，不提前实现后续模块。
+项目根目录就是 GripRecover。核心代码按运行平台组织：跨平台通用在 `common/`，macOS 原生在 `mac/`，Pod GPU 栈在 `pod/`；手模型实现集中在 `model/config/<代号>/`，由 `configs/embodiment.py` 选择。下表包含当前已有目录和后续规划；按当前阶段需要增加文件，不提前实现后续模块。
 
 各目录必要时可根据功能划分子目录，保持职责清晰；按实际需要增加层级，避免重复实现和无用的空目录。
 
 | 路径 | 功能 | 放置约束与状态 |
 | --- | --- | --- |
 | `docs/` | 项目指导、约束与经验 | 已有；只保留上述三份 Markdown，原始结果不放这里 |
-| `model/b2v4/` | 手部资产（MJCF、URDF、网格） | 只读，99 个文件；派生内容写在代码中 |
-| `model/hands/b2v4/` | 手实现：spec.py（原生派生与共享常量，Mac 可导入）、entity.py（mjlab 绑定，仅 Pod） | 已有；任务代码经 `hands` 工厂按代号访问，不直接 import 具体手 |
+| `model/asset/b2v4/` | 手部资产（MJCF、URDF、网格） | 只读，99 个文件；派生内容写在代码中 |
+| `model/config/b2v4/` | 手实现：spec.py（原生派生与共享常量，Mac 可导入）、entity.py（mjlab 绑定，仅 Pod） | 已有；任务代码经 `hands` 工厂按代号访问，不直接 import 具体手 |
 | `common/` | 跨平台通用：入口运行检查、任务注册、物理指纹 | 已有；不依赖 GPU 栈，两端共用 |
 | `mac/` | macOS：numpy Actor 前向、原生回放状态 | 已有；预览使用，不 import GPU 栈 |
 | `pod/` | Pod：任务 mdp、增量动作、训练/回放/评估运行器 | 已有 Yaw 核心模块；P3 加 `pod/tasks/perturb/`，P4 加 `pod/contacts/`、`pod/world_model/` |
@@ -60,7 +60,7 @@ bash tests/verify.sh
 
 ### 场景预览
 
-Mac 原生 MuJoCo 即可预览 B2_v4 + 立方体场景，无需 mjlab 和 GPU。场景由 `model/hands/b2v4/spec.py` 程序化派生（手腕摆位、双掌部碰撞盒、`palm_frame` 坐标系、碰撞掩码、25 mm/35 g 立方体），原始资产保持只读：
+Mac 原生 MuJoCo 即可预览 B2_v4 + 立方体场景，无需 mjlab 和 GPU。场景由 `model/config/b2v4/spec.py` 程序化派生（手腕摆位、双掌部碰撞盒、`palm_frame` 坐标系、碰撞掩码、25 mm/35 g 立方体），原始资产保持只读：
 
 ```bash
 uv run scripts/preview.py                  # 打开交互查看器（默认 pregrasp 占位姿态，先沉降 1.5 s）
