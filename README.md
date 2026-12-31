@@ -104,9 +104,9 @@ P1 的真实 GPU 冒烟使用 `bash tests/verify.sh --gpu`，执行 256 环境�
 Pod 端启动（先 `git pull --ff-only origin main` 同步）：
 
 ```bash
-bash scripts/pod/train_five_finger.sh <GPU编号>          # 单卡
+bash scripts/pod/train_five_finger_dist.sh 1              # 单卡
 bash scripts/pod/train_five_finger_dist.sh <N卡>          # 多卡 torchrun 数据并行（总环境数 4096 按卡均分，自动断点续训）
 nohup bash scripts/pod/watchdog.sh <N卡> 5000 > /dev/null 2>&1 &   # 看护：进程退出且未到迭代上限时自动续训
 ```
 
-单卡启动脚本每卡设置 128 个 CPU 线程；多卡脚本按 `128/N` 分配。
+CPU 线程按 `128/N` 分配；追加 `--agent.resume False` 可强制从零训练。
